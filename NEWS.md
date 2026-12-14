@@ -2,6 +2,12 @@
 
 * Because `ADNIMERGE2` is an R data package with frequent content updates, the change log focuses exclusively on major changes to R functions and package infrastructure rather than routine data refreshes.
 
+# ADNIMERGE2 (development version)
+
+ * Add data list vignette
+ 
+ * Add internal util functions of  in ['./R/list-dataset.R'](https://github.com/atri-biostats/ADNIMERGE2/blob/main/R/keyword-datadic.R) and ['./R/list-dataset-keywords.R']() to generate a list dataset grouped by Rd tags.
+ 
 # ADNIMERGE2 0.1.4
 
 * Breaking Changes:
