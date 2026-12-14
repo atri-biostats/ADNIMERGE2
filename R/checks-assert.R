@@ -286,3 +286,30 @@ check_non_missing_value <- function(x,
   }
   invisible(TRUE)
 }
+
+# Package Installed ----
+#' @title Check if a package is installed
+#' @inheritParams rlang::check_installed
+#' @param ... Additional arguments passed to \code{\link[rlang]{is_installed}}
+#' @return An invisible Boolean value `TRUE` if the package \code{pkg} is installed.
+#'         Otherwise, retrieve an error message immediately.
+#' @examples
+#' \dontrun{
+#' check_pkg_installed(pkg = "ADNIMERGE2")
+#' check_pkg_installed(
+#'   pkg = "ADNIMERGE2",
+#'   reason = "To get access of ADNI study data"
+#' )
+#' }
+#' @seealso
+#'  \code{\link[rlang]{is_installed}}
+#' @rdname check_pkg_installed
+#' @keywords internal
+#' @family checks function
+#' @importFrom rlang check_installed
+check_pkg_installed <- function(pkg, ...) {
+  old_opts <- options(rlib_restart_package_not_found = FALSE)
+  on.exit(options(old_opts))
+  status <- rlang::check_installed(pkg = pkg, ...)
+  invisible(status)
+}

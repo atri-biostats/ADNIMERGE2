@@ -11,4 +11,4 @@
 ^LICENSE\.md$
 ^tar.gz$
 ^build$
-^doc$
+^vignettes/INDEX-LAYOUT\.Rmd$

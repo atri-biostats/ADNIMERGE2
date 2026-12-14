@@ -1,6 +1,6 @@
 # List derived dataset -----
 #' @title [ADNIMERGE2] Derived Dataset(s)
-#' 
+#'
 #' @description List of derived/analysis dataset(s) in [ADNIMERGE2] R package
 #'
 #' @param type Data type
@@ -9,7 +9,7 @@
 #'  + `metadata`: To list metadata
 #'  + `NULL`: To list all available derived/analysis data in [ADNIMERGE2]
 #'
-#' @return A data.frame with **Dataset Code**, **Dataset Label** and *Data Type* columns.
+#' @return A data.frame with *Dataset Code*, *Dataset Label* and *Data Type* columns.
 #'
 #' @details
 #' Please refer to the following vignettes for more detailed information
@@ -38,7 +38,7 @@
 #'
 #' @name DERIVED
 #' @rdname DERIVED
-#' @keywords derived derived_dataset
+#' @keywords derived_dataset
 #' @family derived datasets
 #' @importFrom dplyr distinct mutate arrange rename filter select all_of
 #' @importFrom stringr str_remove_all str_to_upper
@@ -99,7 +99,7 @@ list_derived_data <- function(type = NULL) {
   derived_data_list <- derived_data_list %>%
     {
       if (nrow(.) > 0) {
-        ADNIMERGE2::assert_uniq(., dplyr::all_of("Dataset Code"))
+        assert_uniq(., dplyr::all_of("Dataset Code"))
       } else {
         (.)
       }
@@ -128,16 +128,13 @@ list_derived_data <- function(type = NULL) {
 #' @importFrom dplyr filter mutate select
 
 list_metadata <- function() {
-  Item <- Title <- `Dataset Code` <- `Dataset Label` <- `Data Type` <- NULL
-  new_env <- rlang::env()
-  pkg_data <- utils::data(package = "ADNIMERGE2", envir = new_env)$results
-  pkg_data <- tibble::as_tibble(pkg_data)
-  metadata <- pkg_data %>%
-    dplyr::filter(Item == "METACORES") %>%
+  data_name <- data_label <- `Dataset Code` <- `Dataset Label` <- `Data Type` <- NULL
+  metadata <- list_pkg_data(pkg = "ADNIMERGE2") %>%
+    dplyr::filter(data_name == "METACORES") %>%
     dplyr::mutate(`Data Type` = "metadata") %>%
     dplyr::select(
-      `Dataset Code` = Item,
-      `Dataset Label` = Title,
+      `Dataset Code` = data_name,
+      `Dataset Label` = data_label,
       `Data Type`
     ) %>%
     stats::na.omit()

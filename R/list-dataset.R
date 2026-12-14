@@ -149,7 +149,7 @@ get_required_dataset_list <- function(use_type, add_url_link = FALSE) {
       data_code = "ADAS",
       label = "ADAS-Cognitive Behavior",
       article_list = derived_data_artc,
-      source_derived_data = "QS", # Since ADAS contains only total scores
+      source_derived_data = "QS, PACC",
       script_list = pacc_input_url,
       use_article = TRUE,
       use_prep_script = TRUE
@@ -458,6 +458,77 @@ list_pacc_dataset <- function() {
     )
   )
   return(pacc_data_list)
+}
+
+
+# List dataset name from R package ------
+#' @title List of dataset name(s) from a package
+#' @param pkg A character vector of package name
+#' @inheritParams utils::data
+#' @return A data.frame with 3 columns:
+#'   + `package`: Package name
+#'   + `data_name`: Dataset name
+#'   + `data_label`: Dataset label/description
+#' @examples
+#' \dontrun{
+#' # Suppose to list all available datasets in ADNIMERGE2 R data package
+#' require(rlang)
+#' list_pkg_data(pkg = "ADNIMERGE2")
+#' }
+#' @seealso [get_package_object()]
+#' @rdname list_pkg_data
+#' @keywords internal
+#' @export
+#' @importFrom dplyr tibble select as_tibble all_of
+
+list_pkg_data <- function(pkg, lib.loc = NULL) {
+  check_object_type(pkg, "character")
+  check_vector_length(pkg, 1)
+  check_pkg_installed(pkg)
+  new_env <- new.env()
+  last_cols <- c("Package", "Item", "Title")
+  names(last_cols) <- c("package", "data_name", "data_label")
+  pkg_data <- utils::data(package = pkg, envir = new_env, lib.loc = lib.loc)$results
+  if (nrow(pkg_data) == 0) {
+    pkg_data <- dplyr::tibble(
+      package = pkg,
+      data_code = NA_character_,
+      data_label = NA_character_
+    ) %>%
+      dplyr::select(all_of(names(last_cols)))
+  } else {
+    pkg_data <- dplyr::as_tibble(pkg_data) %>%
+      dplyr::select(dplyr::all_of(last_cols))
+  }
+  return(pkg_data)
+}
+
+# List ADNIMERGE2 dataset -----
+#' @title List datasets in [ADNIMERGE2] R package
+#' @inherit list_pkg_dataset_by_keyword return
+#' @details
+#'  A set of dataset can also be searched by typing a specific keyword/pattern 
+#'  such as `??KEYWORD`, `help.search(keyword)` or `help.search(KEYWORD)`
+#'  in R console.
+#'
+#'  For examples, type `??ASSESSMENTS` or
+#'  `help.search(pattern = "ASSESSMENTS", fields = "concept", package = "ADNIMERGE2")`
+#'  in R console to list cognitive, clinical or functional assessment datasets
+#'  that are collected in ADNI study.
+#'
+#' @examples
+#' \dontrun{
+#' list_adnimerge2_data()
+#'
+#' # Equivalent to
+#' list_pkg_dataset_by_keyword(pkg = "ADNIMERGE2", lib.loc = NULL)
+#' }
+#' @rdname list_adnimerge2_data
+#' @keywords internal
+#' @export
+list_adnimerge2_data <- function() {
+  pkg_data <- list_pkg_dataset_by_keyword(pkg = "ADNIMERGE2", lib.loc = NULL)
+  return(pkg_data)
 }
 
 # Utils ----
