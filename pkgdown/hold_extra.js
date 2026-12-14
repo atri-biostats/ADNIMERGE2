@@ -22,9 +22,6 @@ document.addEventListener("DOMContentLoaded", function(){
    none.style.cssText = "display:none;font-style:italic";
    none.textContent = "No objects match your filter.";
    h1.after(box, status, none);
-   // h1.parentNode.insertBefore(box, h1.nextSibling);
-   // box.parentNode.insertBefore(status, box.nextSibling);
-   //status.parentNode.insertBefore(none, status.nextSibling);
    
    // Helpers ----
    // Ignore plural ending
@@ -50,16 +47,6 @@ document.addEventListener("DOMContentLoaded", function(){
       var kw = keywords[topicOf(el)] || "";
       return el.textContent + " " + kw;
     }
-
-//   function textOf(el){
-//      var a = el.querySelector("a[href]");
-//      var topic = a ? a.getAttribute("href").replace(/^.*\//, "").replace(/\.html.*$/, "") : "";
-//   }
-  
-//   function textOf(el){
-//     var kw = (typeof window.OBJ_KEYWORDS !== "undefined" ? window.OBJ_KEYWORDS: {})[topicOf(el)] || "";
-//     return el.textContent + " " + kw;
-//   }
    
    var groups = []; 
    var curHead = null;
@@ -78,13 +65,6 @@ document.addEventListener("DOMContentLoaded", function(){
               cur.els.push(c); 
               cur.hasDd = true;
             }
-            //if (c.tagName === "DT") {
-            // if (!cur || curHead) {cur = {els: [], hasDd: false}; entries.push(cur); }
-            //   cur.els.push(c);
-            // } else if (c.tagName === "DD") {
-            //   if (!cur) {cur = { els: [], hasDd: false }; entries.push(cur); }
-            //   cur.els.push(c); cur.hasDd = true;
-            // }
          });
       } else {
          el.querySelectorAll("tbody tr").forEach(function (tr) {
@@ -155,8 +135,6 @@ document.addEventListener("DOMContentLoaded", function(){
       note.textContent = "Nothing matches in this group.";
       
       G.list.before(input, note);
-      // G.list.parentNode.insertBefore(input, G.list);
-      // G.list.parentNode.insertBefore(note, G.list);
       
       input.addEventListener("input", function(){
          box.value = "";
