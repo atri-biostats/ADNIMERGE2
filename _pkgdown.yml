@@ -21,7 +21,7 @@ reference:
     
   - subtitle: Enrollment
     desc: > 
-          Includes amyloid status and amyloid disclosure results, and 
+          Includes amyloid status, amyloid disclosure results, and 
           enrollment related datasets
     contents:
     - has_keyword("enrollment")
@@ -127,42 +127,47 @@ reference:
     
   - title: ADNI Derived Datasets
     desc: > 
-      Derived datasets that are grenerated based on the package vignettes.
+      Derived datasets that are generated based on the package vignettes.
     contents:
     - has_keyword("derived_dataset")
-  
+
   - title: ADNI Specific Functions
     desc: > 
        Functions that are created specifically for ADNI study data
   - subtitle: Enrollment
     contents:
     - has_keyword("adni_enroll_fun")
+    - -has_keyword("datasets")
     
   - subtitle: Study Protocol/Phase
     contents:
     - has_keyword("adni_procotol_fun")
     - has_keyword("adni_utils")
+    - -has_keyword("datasets")
     
   - subtitle: Data Dictionary
     contents:
     - has_keyword("adni_datadic_fun")
     - has_keyword("adni_replace_fun")
     - has_keyword("adni_id_fun")
+    - -has_keyword("datasets")
     
   - subtitle: Scoring Functions
     contents:
     - has_keyword("adni_scoring_fun")
     - has_keyword("pacc_score_utils_fun")
+    - -has_keyword("datasets")
   
   - title: Utility Functions
     desc: > 
       Functions that can be used for general purpose
     contents:
     - has_keyword("utils_fun")
+    - -has_keyword("datasets")
 
 navbar:
   structure:
-    left:  [intro, reference, articles, news]
+    left:  [intro, datasets, functions, articles, news]
     right: [search, github, lightswitch]
   components:
     intro:
@@ -172,35 +177,23 @@ navbar:
       one_page: true
       text: Versions
       href: news/index.html
-    reference:
-      text: Reference
-      href: reference/index.html
     github:
       icon: fab fa-github fa-lg
       href: https://github.com/atri-biostats/ADNIMERGE2/
       aria-label: github
+    datasets:
+      text: Datasets
+      menu:
+      - text: Dataset List
+        href: reference/index-datasets.html
+      - text: Keywords
+        href: articles/ADNIMERGE2-Data-List.html
+    functions:
+      text: Functions
+      href: reference/index-functions.html
     articles:
       text: Articles
-      menu:
-      - text: R Package Build
-      - text: Building an R Package from Raw Dataset
-        href: articles/ADNIMERGE2-Package-Building.html
-      - text: -------
-      - text: Derived Data
-      - text: PACC Score - Modified Version
-        href: articles/ADNIMERGE2-PACC.html
-      - text: ADNIMERGE2 Derived Data
-        href: articles/ADNIMERGE2-Derived-Data.html
-      - text: ADNIMERGE2 Analysis Metadata Specs
-        href: articles/ADNIMERGE2-Analysis-Meta-Specs.html
-      - text: ADNIMERGE2 Analysis Data
-        href: articles/ADNIMERGE2-Analysis-Data.html
-      - text: -------
-      - text: ADNI Summaries
-      - text: ADNI Enrollment
-        href: articles/ADNI-Enrollment.html
-      - text: ADNI Longitudinal Summaries
-        href: articles/ADNI-Longitudinal.html
+      href: articles/INDEX-LAYOUT.html
 footer:
   structure: 
     left: developed_by

@@ -313,3 +313,69 @@ check_pkg_installed <- function(pkg, ...) {
   status <- rlang::check_installed(pkg = pkg, ...)
   invisible(status)
 }
+
+# Verify directory/file exist -------
+#' @title Verify Directory/File Path(s)
+#'
+#' @description
+#'  Function to verify if directory/file path(s) is exist.
+#' @return
+#'    A `TRUE` Boolean value of the same length as the provided directory/file
+#'    paths if the provided paths are exist. Otherwise, an error message.
+#' @name check_dir_file_exist
+#' @keywords internal
+NULL
+
+#' @rdname check_dir_file_exist
+#' @param dir_path A character vector of single or multiple directory path(s).
+#' @examples
+#' \dontrun{
+#' # Suppose to verify if the following directory is exist in ADNIMERGE2 R package
+#' test_dir_path <- system.file("help/figures", package = "ADNIMERGE2")
+#' check_dir_exist(dir_path = test_dir_path)
+#' # Equivalent to
+#' .check_type_exist(x = test_dir_path, type = "dir")
+#' }
+check_dir_exist <- function(dir_path) {
+  .check_type_exist(x = dir_path, type = "dir")
+}
+
+#' @rdname check_dir_file_exist
+#' @param file_path A character vector of single or multiple file path(s).
+#' @examples
+#' \dontrun{
+#' # Suppose to verify if the following file is exist in ADNIMERGE2 R package
+#' test_file_path <- system.file("references.bib", package = "ADNIMERGE2")
+#' check_file_exist(file_path = test_file_path)
+#' # Equivalent to
+#' .check_type_exist(x = test_file_path, type = "file")
+#' }
+check_file_exist <- function(file_path) {
+  .check_type_exist(x = file_path, type = "file")
+}
+
+#' @rdname check_dir_file_exist
+#' @param x A character vector of a single or multiple values.
+#' @param type Either `dir` or `file`
+#' @param call See \code{\link[rlang]{caller_env}}
+#' @importFrom rlang caller_env
+.check_type_exist <- function(
+    x,
+    type,
+    call = rlang::caller_env()
+) {
+  type <- rlang::arg_match0(arg = type, values = c("dir", "file"))
+  check_object_type(x, "character")
+  check_vector_length(type, 1)
+  base_envir <- asNamespace("base", base.OK = TRUE)
+  eval_fun <- paste0(type, ".exists")
+  status <- base::get(eval_fun, envir = base_envir)(x)
+  not_exist <- x[status == FALSE]
+  if (length(not_exist) > 0 && any(!is.na(not_exist))) {
+    cli::cli_abort(
+      message = "Cannot find {.path {not_exist}} {{type}}{?s}",
+      call = call
+    )
+  }
+  invisible(status)
+}

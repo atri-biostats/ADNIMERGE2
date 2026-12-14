@@ -3,13 +3,16 @@
 library(devtools)
 library(tidyverse)
 library(callr)
+library(this.path)
 
 ## Set working directory ----
-## To set active project directory as a working directory
-setwd(rstudioapi::getActiveProject())
+## To set project directory as a working directory
+cur_script_dir <- this.path::here()
+proj_dirname <- dirname(cur_script_dir)
+setwd(proj_dirname)
 
 ## Data preparation ----
-DATA_DOWNLOADED_DATE <- "2026-10-01" # Data downloaded date YYYY-MM-DD format
+DATA_DOWNLOADED_DATE <- "2026-10-05" # Data downloaded date YYYY-MM-DD format
 UPDATE_DATADIC <- TRUE # Please see `Update DATADIC` section in the `./data-raw/data-prep.R`
 callr::rscript(
   script = "./data-raw/data-prep.R",
@@ -48,7 +51,7 @@ TEST_DIR <- file.path(".", "tests", "testthat")
 
 INCLUDE_PACC_DERIVED_DATA <- TRUE
 if (!INCLUDE_PACC_DERIVED_DATA) {
-  # Transfer PACC scoring article from "./vignettes" to "./tools" if PACC is not included
+  # Move PACC score related articles from "./vignettes" to "./tools" if PACC score is not included in package build
   callr::rscript(
     script = "./tools/remove-files.R",
     wd = ".",
@@ -65,7 +68,7 @@ if (!INCLUDE_PACC_DERIVED_DATA) {
     cmdargs = list(
       INPUT_DIR = TEST_DIR,
       OUTPUT_DIR = TOOLS_DIR,
-      PATTERN = "test-baseline-pacc\\.R$"
+      PATTERN = "test-baseline-pacc\\.R$|pacc-"
     )
   )
 }
@@ -127,7 +130,7 @@ if (INCLUDE_DERIVED_DATASET) {
     cmdargs = list(
       INPUT_DIR = TEST_DIR,
       OUTPUT_DIR = TOOLS_DIR,
-      PATTERN = "test-derived"
+      PATTERN = "^test-derived|"
     )
   )
 }
@@ -151,40 +154,33 @@ callr::rscript(
 # Caution of overwriting any existing `NEWS.md` file
 # # usethis::use_news_md()
 
+PKG_ROOT <- "./"
 BUILD_PACKAGE <- TRUE
 if (BUILD_PACKAGE) {
   ## Finalize package building ----
-  pkg_root <- "./"
-  devtools::load_all(path = pkg_root)
-  devtools::document(pkg = pkg_root)
-  devtools::check(pkg = pkg_root, error_on = "error", vignettes = INCLUDE_DERIVED_DATASET)
-  pkg_dir <- devtools::build(pkg = pkg_root, vignettes = INCLUDE_DERIVED_DATASET)
+  devtools::load_all(path = PKG_ROOT)
+  devtools::document(pkg = PKG_ROOT)
+  devtools::check(pkg = PKG_ROOT, error_on = "error", vignettes = INCLUDE_DERIVED_DATASET)
+  pkg_dir <- devtools::build(pkg = PKG_ROOT, vignettes = INCLUDE_DERIVED_DATASET)
   install.packages(pkgs = pkg_dir, repos = NULL, type = "source")
   # Build README.md ----
   # devtools::build_readme()
 }
 
-BUILD_SITE <- FALSE
+# Build and publish site ----
+# Suggest to set `PUBLISH_SITE <- FALSE` unless for production release
+BUILD_SITE <- TRUE
 PUBLISH_SITE <- FALSE
 if (BUILD_SITE) {
-  # Build website ----
-  # run once:
-
-  # To clean any existing site on local machine
-  pkgdown::clean_site()
-
-  # Caution of overwriting any existing `_pkgdown.yml` file
-  # usethis::use_pkgdown()
-
-  # To check pkgdown configuration: `_pkgdown.yml`
-  pkgdown::check_pkgdown()
-
-  # To build a site
-  pkgdown::build_site()
-
-  # Publish website online ----
-  # To publish a site online via GitHub repo: set `PUBLISH_SITE <- TRUE`
-  if (PUBLISH_SITE) {
-    pkgdown::deploy_to_branch()
-  }
+  callr::rscript(
+    script = "./pkgdown/build-site.R",
+    wd = ".",
+    cmdargs = list(
+      PKG_DIR = PKG_ROOT,
+      BUILD_SITE = BUILD_SITE,
+      PUBLISH_SITE = PUBLISH_SITE, 
+      INCLUDE_KEYWORDS = TRUE, 
+      SPLIT_REFERENCE_INDEX = TRUE
+    )
+  )
 }
