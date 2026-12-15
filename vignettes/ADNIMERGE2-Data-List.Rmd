@@ -329,8 +329,18 @@ In `ADNIMERGE2` R package, study data files are organized either based on data t
 
 > `ADNIMERGE2:::keywords_datadic()` function for generating a dictionary of ADNIMERGE2 keywords.
 
-```{r prep-data}
-data_list_long <- list_adnimerge2_data() %>%
+```{r prep-data00}
+# Parametrize if ADNIMERGE2 is not yet installed
+pkg_root <- normalizePath("..", mustWork = FALSE)
+if (dir.exists(file.path(pkg_root, "man"))) {
+  data_list_long <- list_adnimerge2_data(pkg = NULL, pkg_dir = pkg_root)
+} else {
+  data_list_long <- list_adnimerge2_data(pkg_dir = NULL)
+}
+```
+
+```{r prep-data01}
+data_list_long <- data_list_long %>%
   mutate(
     keyword = toupper(keyword),
     data_type_code = case_when(

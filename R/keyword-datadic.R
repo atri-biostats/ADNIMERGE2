@@ -121,6 +121,11 @@ keywords_datadic <- function() {
       description = " "
     ),
     c(
+      keyword = "neuropathology_results",
+      label = "Neuropathology Results",
+      description = " "
+    ),
+    c(
       keyword = "remotely_collected_data",
       label = "Remotely Collected Datasets",
       description = "Datasets that are collected remotely as part of ADNI4 study phase"
