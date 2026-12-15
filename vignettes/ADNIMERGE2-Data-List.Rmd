@@ -280,24 +280,6 @@ datatable <- function(
 }
 ```
 
-```{css, echo=FALSE}
-.draft-marker {
-  position: fixed;
-  top: 50%;
-  left: 50%;
-  transform: translate(-50%, -50%) rotate(-45deg);
-  font-size: 8rem;
-  color: rgba(255, 0, 0, 0.15);
-  z-index: 1000;
-  pointer-events: none;
-  white-space: nowrap;
-  font-weight: bold;
-  text-transform: uppercase;
-}
-```
-
-<div class="draft-marker">Draft</div>
-
 # Introduction {#sec-intro}
 
 This document summarize available datasets in `ADNIMERGE2` R package and keywords that are can be used to identify a single data or set of datasets in `ADNIMERGE2` R package.
