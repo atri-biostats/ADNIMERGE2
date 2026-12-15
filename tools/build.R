@@ -130,7 +130,7 @@ if (INCLUDE_DERIVED_DATASET) {
     cmdargs = list(
       INPUT_DIR = TEST_DIR,
       OUTPUT_DIR = TOOLS_DIR,
-      PATTERN = "^test-derived|"
+      PATTERN = "^test-derived|enrollment|blscreen"
     )
   )
 }
@@ -172,14 +172,18 @@ if (BUILD_PACKAGE) {
 BUILD_SITE <- TRUE
 PUBLISH_SITE <- FALSE
 if (BUILD_SITE) {
+  if (!BUILD_PACKAGE) {
+    devtools::load_all(path = PKG_ROOT)
+    devtools::document(pkg = PKG_ROOT)
+  }
   callr::rscript(
     script = "./pkgdown/build-site.R",
     wd = ".",
     cmdargs = list(
       PKG_DIR = PKG_ROOT,
       BUILD_SITE = BUILD_SITE,
-      PUBLISH_SITE = PUBLISH_SITE, 
-      INCLUDE_KEYWORDS = TRUE, 
+      PUBLISH_SITE = PUBLISH_SITE,
+      INCLUDE_KEYWORDS = TRUE,
       SPLIT_REFERENCE_INDEX = TRUE
     )
   )
