@@ -55,6 +55,7 @@ reference:
   - subtitle: Neuropathology Results
     contents:
     - has_keyword("neuropath")
+    - has_keyword("neuropathology_results")
 
   - subtitle: Remotely Collected Datasets
     desc: > 
