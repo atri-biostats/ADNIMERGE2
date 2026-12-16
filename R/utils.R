@@ -158,7 +158,7 @@ adni_study_track <- function(cur_study_phase, orig_study_phase) {
       ),
       # since TEAM study data is being collected in-parallel with ADNI4 study phase
       pttype = case_when(
-        is.na(pttype) & cur_protocol %in% "ADNI4" & orig_protocol %in% "TEAM" ~ adni_pttype()[1],
+        is.na(pttype) & cur_protocol %in% "ADNI4" & orig_protocol %in% "TEAM" ~ adni_pttype()[2],
         .default = pttype
       )
     ) %>%
