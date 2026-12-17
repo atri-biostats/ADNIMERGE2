@@ -4,12 +4,20 @@
 
 # ADNIMERGE2 (development version)
 
+* New Features
+
  * Add data list vignette
  
  * Add internal util functions in ['./R/list-dataset.R'](https://github.com/atri-biostats/ADNIMERGE2/blob/main/R/keyword-datadic.R) and ['./R/list-dataset-keywords.R'](https://github.com/atri-biostats/ADNIMERGE2/blob/main/R/list-dataset-keywords.R) to generate a list dataset grouped by Rd tags.
  
  * Add `list_adnimerge2_data` function to list all available dataset in `ADNIMERGE2` R package. 
+
+* Breaking Changes: 
  
+  - Phase-column standardization no longer requires an `RID` column. Recognized phase columns, including `RMT_Phase` and `RMT_PHASE`, are renamed to `COLPROT`. Data dictionaries (including `DATADIC` and `REMOTE_DATADIC`) and `VISITS` are excluded from this renaming during package preparation. `ORIGPROT` derivation remains unchanged.
+
+  - If several recognized phase columns exist, their character values must agree row by row, including the locations of missing values. An existing `COLPROT` is preferred; `create_col_protocol()` removes redundant phase columns after validation. Conflicting columns raise an explicit error. Missing-value conversion, decoding and dataset categorization use the same resolution rule.
+
 # ADNIMERGE2 0.1.4
 
 * Breaking Changes:
