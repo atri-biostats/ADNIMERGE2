@@ -45,7 +45,9 @@ Suggests:
   performance,
   consort,
   tools, 
-  readr
+  readr, 
+  bookdown, 
+  jsonlite
 Depends: 
     R (>= 3.5)
 Roxygen: list(markdown = TRUE)
