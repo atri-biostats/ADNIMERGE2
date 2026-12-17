@@ -6,7 +6,9 @@
 
  * Add data list vignette
  
- * Add internal util functions of  in ['./R/list-dataset.R'](https://github.com/atri-biostats/ADNIMERGE2/blob/main/R/keyword-datadic.R) and ['./R/list-dataset-keywords.R']() to generate a list dataset grouped by Rd tags.
+ * Add internal util functions in ['./R/list-dataset.R'](https://github.com/atri-biostats/ADNIMERGE2/blob/main/R/keyword-datadic.R) and ['./R/list-dataset-keywords.R'](https://github.com/atri-biostats/ADNIMERGE2/blob/main/R/list-dataset-keywords.R) to generate a list dataset grouped by Rd tags.
+ 
+ * Add `list_adnimerge2_data` function to list all available dataset in `ADNIMERGE2` R package. 
  
 # ADNIMERGE2 0.1.4
 
