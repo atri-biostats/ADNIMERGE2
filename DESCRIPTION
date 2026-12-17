@@ -12,15 +12,14 @@ Encoding: UTF-8
 LazyData: true
 LazyDataCompression: bzip2
 Imports: 
-  stringr, 
+  stringr,
   rlang,
   dplyr (>= 1.2.0),
   tibble,
   assertr,
   purrr,
   tidyr, 
-  cli,
-  readr
+  cli
 Suggests:
   knitr,
   lifecycle,
@@ -33,19 +32,22 @@ Suggests:
   admiraldev,
   xportr,
   labelled,
-  measurements, 
+  measurements,
   gtsummary,
-  testthat, 
+  testthat,
   htmltools, 
-  sdtm.oak, 
+  sdtm.oak,
   sdtmchecks,
   ggplot2,
-  see, 
-  lme4, 
-  marginaleffects, 
+  see,
+  lme4,
+  marginaleffects,
   performance,
-  minqa,
-  consort
+  consort,
+  tools, 
+  readr, 
+  bookdown, 
+  jsonlite
 Depends: 
     R (>= 3.5)
 Roxygen: list(markdown = TRUE)

@@ -1,3 +1,4 @@
+# List of required datasets for ADNIMERGE2 ----
 #' @title List of dataset required to replicate [ADNIMERGE2] package
 #'
 #' @description
@@ -149,7 +150,7 @@ get_required_dataset_list <- function(use_type, add_url_link = FALSE) {
       data_code = "ADAS",
       label = "ADAS-Cognitive Behavior",
       article_list = derived_data_artc,
-      source_derived_data = "QS", # Since ADAS contains only total scores
+      source_derived_data = "QS, PACC",
       script_list = pacc_input_url,
       use_article = TRUE,
       use_prep_script = TRUE
@@ -458,6 +459,145 @@ list_pacc_dataset <- function() {
     )
   )
   return(pacc_data_list)
+}
+
+
+# List dataset name from R package ------
+#' @title List of dataset name(s) from a package
+#' @param pkg A character vector of package name if `pkg_dir` argument is missing.
+#' @param pkg_dir Package directory if `pkg` argument is missing.
+#' @inheritParams utils::data
+#' @return A data.frame with 3 columns:
+#'   + `package`: Package name
+#'   + `data_name`: Dataset name
+#'   + `data_label`: Dataset label/description
+#' @examples
+#' \dontrun{
+#' # Suppose to list all available datasets in ADNIMERGE2 R data package
+#' require(rlang)
+#' list_pkg_data(pkg = "ADNIMERGE2")
+#' list_pkg_data(pkg = NULL, pkg_dir = "./")
+#' }
+#' @seealso [get_package_object()]
+#' @rdname list_pkg_data
+#' @keywords internal
+#' @export
+#' @importFrom dplyr tibble select as_tibble all_of
+
+list_pkg_data <- function(pkg = NULL, pkg_dir = NULL, lib.loc = NULL) {
+  check_pkg_name_dir_args(pkg_name = pkg, pkg_dir = pkg_dir)
+  pkg_name <- get_pkg_name(pkg = pkg, pkg_dir = pkg_dir)
+  if (!is.null(pkg)) {
+    check_object_type(pkg, "character")
+    check_vector_length(pkg, 1)
+    check_pkg_installed(pkg)
+    new_env <- new.env()
+    pkg_data <- utils::data(package = pkg, envir = new_env, lib.loc = lib.loc)$results
+    last_cols <- c("Package", "Item", "Title")
+    names(last_cols) <- c("package", "data_name", "data_label")
+  }
+  if (!is.null(pkg_dir)) {
+    pkg_data <- list_data_from_pkg_dir(dir = pkg_dir)
+    last_cols <- c("package", "data_name", "data_label")
+    names(last_cols) <- c("package", "data_name", "data_label")
+  }
+  if (nrow(pkg_data) == 0) {
+    pkg_data <- dplyr::tibble(
+      package = pkg_name,
+      data_code = NA_character_,
+      data_label = NA_character_
+    ) %>%
+      dplyr::select(all_of(names(last_cols)))
+  } else {
+    pkg_data <- dplyr::as_tibble(pkg_data) %>%
+      dplyr::select(dplyr::all_of(last_cols))
+  }
+  return(pkg_data)
+}
+
+#' @noRd
+list_data_from_pkg_dir <- function(dir) {
+  pkg_name <- get_pkg_name(pkg = NULL, pkg_dir = dir)
+  pkg_db <- tools::Rd_db(dir = dir)
+  filter_docType_rd <- function(rd_list) {
+    status <- lapply(rd_list, function(rd) {
+      rd_attr <- attributes(rd)
+      (rd_attr$meta$docType == "data")
+    })
+    status <- unlist(status)
+    status <- status[unname(status) == TRUE]
+    rd_list <- rd_list[names(status)]
+    return(rd_list)
+  }
+  extract_name_title_tag <- function(rd_list) {
+    data_rds_list <- lapply(rd_list, function(rd) {
+      get_tag <- function(tag_name) {
+        matches <- Filter(function(x) attr(x, "Rd_tag") == tag_name, rd)
+        if (length(matches) > 0) paste(unlist(matches[[1]]), collapse = "") else NA_character_
+      }
+      data.frame(
+        data_name = trimws(get_tag("\\name")),
+        data_label = trimws(get_tag("\\title")),
+        stringsAsFactors = FALSE
+      )
+    })
+    return(data_rds_list)
+  }
+  data_rds <- filter_docType_rd(rd_list = pkg_db)
+  if (length(data_rds) > 0) {
+    pkg_data <- do.call(rbind, extract_name_title_tag(rd_list = data_rds))
+    pkg_data$package <- pkg_name
+    pkg_data <- dplyr::as_tibble(pkg_data) %>%
+      dplyr::select(all_of(c("package", "data_name", "data_label")))
+  } else {
+    pkg_data <- dplyr::tibble(
+      package = NA_character_,
+      data_name = NA_character_,
+      data_label = NA_character_
+    ) %>%
+      stats::na.omit()
+  }
+  return(pkg_data)
+}
+
+# List ADNIMERGE2 dataset -----
+#' @title List datasets in [ADNIMERGE2] R package
+#' @inherit list_pkg_dataset_by_keyword return
+#' @details
+#'  A set of dataset can also be searched by typing a specific keyword/pattern
+#'  such as `??KEYWORD`, `help.search(keyword)` or `help.search(KEYWORD)`
+#'  in R console.
+#'
+#'  For examples, type `??ASSESSMENTS` or
+#'  `help.search(pattern = "ASSESSMENTS", fields = "concept", package = "ADNIMERGE2")`
+#'  in R console to list cognitive, clinical or functional assessment datasets
+#'  that are collected in ADNI study.
+#'
+#' @examples
+#' \dontrun{
+#' list_adnimerge2_data()
+#'
+#' # Equivalent to
+#' list_pkg_dataset_by_keyword(pkg = "ADNIMERGE2", lib.loc = NULL)
+#'
+#' # Or directly from a package directory during package build
+#' list_adnimerge2_data(pkg = NULL, pkg_dir = "./")
+#' }
+#' @rdname list_adnimerge2_data
+#' @keywords internal
+#' @export
+list_adnimerge2_data <- function(pkg = "ADNIMERGE2", pkg_dir = NULL) {
+  pkg_name <- get_pkg_name(pkg = pkg, pkg_dir = pkg_dir)
+  if (!pkg_name %in% "ADNIMERGE2") {
+    cli::cli_abort(
+      message = c(
+        "x" = "Found different package name other than {.val ADNIMERGE2}. \n",
+        "i" = "Please either specify {.val ADNIMERGE2} as package name in {.var pkg} or actual package root in {.var pkg_dir} arg."
+      )
+    )
+  }
+  pkg_data <- list_pkg_dataset_by_keyword(pkg = pkg, pkg_dir = pkg_dir, lib.loc = NULL)
+  return(pkg_data)
 }
 
 # Utils ----

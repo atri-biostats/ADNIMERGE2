@@ -1,0 +1,461 @@
+---
+title: "ADNIMERGE2-Data-List"
+output: 
+ bookdown::html_document2:
+    base_format: rmarkdown::html_document
+    self_contained: true
+    toc: true
+    toc_depth: 3
+    theme: bootstrap
+    toc_float:
+        collapsed: false
+        smooth_scroll: true
+    code_folding: hide
+    fig_caption: true
+    tab_caption: true
+    number_sections: false
+pkgdown:
+   as_is: false
+date: "Last Updated: `r format(Sys.Date(), '%B %d, %Y')`"
+vignette: >
+  %\VignetteIndexEntry{ADNIMERGE2-Data-List}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r setup, include = FALSE}
+knitr::opts_chunk$set(
+  collapse = TRUE,
+  fig.width = 5,
+  fig.height = 4,
+  comment = "#>",
+  class.source = "fold-show",
+  echo = FALSE
+)
+# Add URL link
+concat_dataset_url <- function(...) {
+  ADNIMERGE2:::concat_dataset_url(...)
+}
+
+# Datatable print function ----
+# JS functions are created using AI assistance
+wrap_caption <- function() {
+  htmltools::tags$caption(
+    style = "caption-side: top; text-align: center;",
+    htmltools::tags$span(
+      id = "col2_summary",
+      "Unique Number of Dataset: 0"
+    )
+  )
+}
+# Dynamic row numbers
+call_rowCallback <- function() {
+  DT::JS(
+    "function(row, data, displayNum, displayIndex) {",
+    "  $('td:eq(0)', row).html(displayIndex + 1);",
+    "}"
+  )
+}
+# Count unique number of dataset
+call_drawCallback <- function(col_name = "Dataset Name", summary_id = "col2_summary") {
+  require(jsonlite)
+  require(DT)
+  col_name_js <- jsonlite::toJSON(col_name, auto_unbox = TRUE)
+  summary_id_js <- jsonlite::toJSON(summary_id, auto_unbox = TRUE)
+  DT::JS(sprintf(
+    "
+    function(settings) {
+      var api = this.api();
+      var targetColumn = %s;
+      var summaryId = %s;
+      var pageInfo = api.page.info();
+
+      // Dynamic row numbers
+      api.rows({
+        page: 'current',
+        search: 'applied',
+        order: 'applied'
+      }).every(function(rowIndex, tableLoop, rowLoop) {
+        $('td', this.node())
+          .eq(0)
+          .html(pageInfo.start + rowLoop + 1);
+      });
+
+      function findColumnIndex(columnName) {
+        var columnIndex = null;
+
+        api.columns().every(function(index) {
+          if ($(this.header()).text().trim() === columnName) {
+            columnIndex = index;
+          }
+        });
+
+        return columnIndex;
+      }
+
+      function countUnique(columnName) {
+        var columnIndex = findColumnIndex(columnName);
+
+        if (columnIndex === null) {
+          return 0;
+        }
+
+        var values = api
+          .column(columnIndex, {search: 'applied'})
+          .data()
+          .toArray()
+          .filter(function(value) {
+            return value !== null &&
+                   value !== undefined &&
+                   String(value).trim() !== '';
+          })
+          .map(function(value) {
+            return String(value).trim();
+          });
+
+        return new Set(values).size;
+      }
+
+      // Find the column-filter row
+      var tableHeader = $(api.table().header());
+
+      var filterRow = tableHeader
+        .find('tr')
+        .filter(function() {
+          return $(this).find('input, select').length > 0;
+        })
+        .first();
+
+      var columnFilters = [];
+
+      api.columns().every(function(index) {
+        var columnName = $(this.header()).text().trim();
+        var filterValue = '';
+
+        var filterCell = filterRow
+          .find('th, td')
+          .eq(index);
+
+        var selectControl = filterCell
+          .find('select')
+          .first();
+
+        var inputControl = filterCell
+          .find('input')
+          .first();
+
+        if (selectControl.length) {
+          filterValue = selectControl.val();
+        } else if (inputControl.length) {
+          filterValue = inputControl.val();
+        }
+
+        // Fallback to the DataTables search value
+        if (
+          filterValue === null ||
+          filterValue === undefined ||
+          filterValue === ''
+        ) {
+          if (
+            settings.aoPreSearchCols &&
+            settings.aoPreSearchCols[index]
+          ) {
+            filterValue =
+              settings.aoPreSearchCols[index].sSearch;
+          }
+        }
+
+        if (Array.isArray(filterValue)) {
+          filterValue = filterValue.join(', ');
+        }
+
+        if (
+          filterValue !== null &&
+          filterValue !== undefined &&
+          String(filterValue).trim() !== ''
+        ) {
+          var displayedValue = String(filterValue)
+            .replace(/^\\^/, '')
+            .replace(/\\$$/, '');
+
+          columnFilters.push({
+            name: columnName,
+            value: displayedValue
+          });
+        }
+      });
+
+      var uniqueCount = countUnique(targetColumn);
+
+      var summaryElement =
+        $(document.getElementById(summaryId));
+
+      summaryElement
+        .empty()
+        .append(
+          document.createTextNode(
+            'Unique number of datasets: '
+          ),
+          $('<strong>').text(uniqueCount),
+          $('<br>')
+        );
+
+      if (columnFilters.length > 0) {
+        summaryElement.append(
+          document.createTextNode('Filtered by ')
+        );
+
+        columnFilters.forEach(function(filter, index) {
+          if (index > 0) {
+            summaryElement.append(
+              document.createTextNode(' and ')
+            );
+          }
+
+          summaryElement.append(
+            document.createTextNode(
+              filter.name + ': '
+            ),
+            $('<strong>').text(filter.value)
+          );
+        });
+      } else {
+        summaryElement.append(
+          document.createTextNode(
+            'No column filters applied'
+          )
+        );
+      }
+    }
+    ",
+    col_name_js,
+    summary_id_js
+  ))
+}
+
+datatable <- function(
+  data,
+  paging = TRUE,
+  pageLength = 15,
+  searching = TRUE,
+  bInfo = FALSE,
+  use_static_index = TRUE,
+  count_col_values = TRUE,
+  count_col = "Dataset Name",
+  ...
+) {
+  ADNIMERGE2::check_object_type(use_static_index, "logical")
+  ADNIMERGE2::check_object_type(count_col_values, "logical")
+  dt_opts <- list(
+    paging = paging,
+    pageLength = pageLength,
+    searching = searching,
+    bInfo = bInfo,
+    ...
+  )
+  if (count_col_values == TRUE) use_static_index <- FALSE
+  if (use_static_index == FALSE) {
+    dt_opts$rowCallback <- call_rowCallback()
+  }
+  if (count_col_values) {
+    dt_opts$drawCallback <- call_drawCallback(col_name = count_col)
+  }
+  set_caption <- if (count_col_values == TRUE) {
+    wrap_caption()
+  } else {
+    NULL
+  }
+  DT::datatable(
+    data = data,
+    ...,
+    caption = set_caption,
+    options = dt_opts
+  )
+}
+```
+
+# Introduction {#sec-intro}
+
+This document summarize available datasets in `ADNIMERGE2` R package and keywords that are can be used to identify a single data or set of datasets in `ADNIMERGE2` R package.
+
+# Dataset Categorization {#sec-dcateg}
+ 
+In `ADNIMERGE2` R package, datasets are categorized into two main groups as *Raw Dataset* and *Derived Dataset*. 
+
+* **Raw Dataset:** Defined as all ADNI study data that are downloaded from the data-sharing platform. Note that this may includes any derived datasets that are shared by Principal Investigators (PIs) or researchers at the ADNI data sharing platform.
+
+* **Derived Dataset:** Defined as datasets that were created during the `ADNIMERGE2` R package build and included in the R package. This includes PACC score data, and other derived/analysis datasets listed in [ADNIMERGE2 Derived Data](./ADNIMERGE2-Derived-Data.html) and [ADNIMERGE2 Analysis Data](./ADNIMERGE2-Analysis-Data.html) articles.
+
+<!-- # Load Required R Packages {#sec-load-pkg} -->
+
+```{r setup-libraries, echo = FALSE, include=FALSE}
+library(tidyverse)
+library(assertr)
+library(DT)
+library(htmltools)
+library(purrr)
+library(jsonlite)
+# ADNI study R data package
+library(ADNIMERGE2)
+```
+
+# Dataset Keywords {#sec-keywords}
+
+In `ADNIMERGE2` R package, study data files are organized either based on data type (i.e., *Raw Dataset* or *Derived Dataset*), ADNI study data collection protocol/phase (i.e., datasets with records that are collected at particular study protocol), and data file location (i.e., as datasets located at the data sharing platform). Please refer to below table for the list of available keywords in `ADNIMERGE2` that were used to categorized study data and package related functions.
+
+> `ADNIMERGE2:::keywords_datadic()` function for generating a dictionary of ADNIMERGE2 keywords.
+
+```{r prep-data00}
+# Parametrize if ADNIMERGE2 is not yet installed
+pkg_root <- normalizePath("..", mustWork = FALSE)
+if (dir.exists(file.path(pkg_root, "man"))) {
+  data_list_long <- list_adnimerge2_data(pkg = NULL, pkg_dir = pkg_root)
+} else {
+  data_list_long <- list_adnimerge2_data(pkg_dir = NULL)
+}
+```
+
+```{r prep-data01}
+data_list_long <- data_list_long %>%
+  mutate(
+    keyword = toupper(keyword),
+    data_type_code = case_when(
+      group_code == "derived_data" ~ "derived",
+      group_code == "rawdata" ~ "file_location",
+      group_code == "rawdata_study_phase" ~ "phase"
+    ),
+    data_type = factor(
+      case_when(
+        str_detect(group_label, "Derived") ~ "ADNI Derived Dataset",
+        str_detect(group_label, "Raw") ~ "ADNI Raw Dataset"
+      ),
+      levels = c("ADNI Raw Dataset", "ADNI Derived Dataset")
+    ),
+    group_label_short = factor(
+      case_when(
+        group_label %in% "ADNI Raw Datasets" ~ "By File Location",
+        group_label %in% "ADNI Derived Datasets" ~ " ",
+        group_label %in% "ADNI Raw Datasets - By Study Protocol/Phase" ~ "By Study Protocol/Phase"
+      ),
+      levels = c("By File Location", "By Study Protocol/Phase", " ")
+    )
+  ) %>%
+  assert_non_missing(all_of(c("data_type", "group_label_short", "data_type_code")))
+```
+
+```{r keywords}
+fct_cols <- c("data_type", "group_label_short", "keyword", "keyword_label")
+last_cols <- c(
+  "data_type", "group_label_short", "data_name", "data_label",
+  "keyword", "keyword_label", "keyword_description"
+)
+names(last_cols) <- c(
+  "Dataset Type", "Categorization", "Dataset Name", "Dataset Short Description",
+  "Keywords", "Keyword Short Description", "Keyword Description"
+)
+keywords_list_tb <- data_list_long %>%
+  select(all_of(c(fct_cols, "keyword_description"))) %>%
+  distinct() %>%
+  arrange(data_type, group_label_short) %>%
+  rename(any_of(last_cols)) %>%
+  select(any_of(names(last_cols))) %>%
+  datatable(
+    data = .,
+    paging = FALSE,
+    searching = TRUE,
+    escape = FALSE,
+    filter = "top",
+    count_col_values = FALSE
+  )
+keywords_list_tb
+```
+
+# Dataset List {#sec-rawdata}
+
+Available keywords are listed in the previous Table. 
+
+> Additionally, `ADNIMERGE2::list_adnimerge2_data()` function lists all datasets in the package with corresponding keywords. Use the `help()` search function such as `??KEYWORD` or `help.search(KEYWORD)` in R console to see datasets with the same keyword.  
+
+> For examples, type `??ASSESSMENTS` or `help.search(pattern = "ASSESSMENTS", fields = "concept", package = "ADNIMERGE2")` in R console to list cognitive, clinical or functional assessment datasets that are collected in ADNI study.
+
+```{r setting}
+data_type_code <- c("file_location", "phase", "derived")
+common_cols <- c("data_name", "keyword", "keyword_label")
+join_col <- "data_name"
+last_cols2 <- c(
+  "data_name", "data_label",
+  lapply(data_type_code, function(x) paste0(x, "_", c("keyword", "keyword_label"))) %>%
+    unlist()
+)
+names(last_cols2) <- c(
+  "Dataset Name", "Dataset Short Description",
+  "Keywords", "Keyword Short Description",
+  "Keywords ", "Keyword Short Description ",
+  " Keywords", " Keyword Short Description"
+)
+
+# HTML contanier
+sketch <- htmltools::withTags(
+  table(
+    class = "display",
+    thead(
+      tr(
+        th(rowspan = 2, " "),
+        th(rowspan = 2, "Dataset Name"),
+        th(rowspan = 2, "Dataset Short Description"),
+        th(colspan = 2, "By File Location"),
+        th(colspan = 2, "By Study Phase/Protocol"),
+        th(colspan = 2, "Derived Dataset"),
+      ),
+      tr(lapply(rep(c("Keywords", "Keyword Short Description"), 3), th))
+    )
+  )
+)
+```
+
+
+```{r dataset-list}
+data_list <- data_list_long %>%
+  filter(group_code %in% c("derived_data", "rawdata")) %>%
+  select(data_type, data_name, data_label) %>%
+  distinct() %>%
+  left_join(
+    purrr::reduce(
+      .x = purrr::map(data_type_code, function(x) {
+        data_list_long %>%
+          filter(data_type_code == x) %>%
+          select(all_of(common_cols)) %>%
+          rename_with(~ paste0(x, "_", .x), -any_of(join_col))
+      }),
+      .f = full_join,
+      by = join_col
+    ),
+    by = join_col
+  ) %>%
+  mutate(across(
+    starts_with(c("file", "phase")),
+    ~ case_when(!is.na(derived_keyword) ~ "-", .default = .x)
+  )) %>%
+  mutate(across(
+    starts_with("derived"),
+    ~ case_when(is.na(derived_keyword) ~ "-", .default = .x)
+  )) %>%
+  mutate(across(any_of(fct_cols) | contains("keyword"), as.factor)) %>%
+  arrange(data_type, data_name) %>%
+  concat_dataset_url(., "data_name") %>%
+  rename(all_of(last_cols2)) %>%
+  select(all_of(names(last_cols2)))
+
+dataset_list_tb <- datatable(
+  data = data_list,
+  paging = TRUE,
+  pageLength = 25,
+  searching = TRUE,
+  escape = FALSE,
+  filter = "top",
+  count_col_values = TRUE,
+  count_col = "Dataset Name",
+  container = sketch
+)
+dataset_list_tb
+```

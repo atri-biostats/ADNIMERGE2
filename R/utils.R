@@ -1790,7 +1790,6 @@ set_datadict_tbl <- function(.data) {
 #' @keywords utils_fun
 #' @importFrom rlang set_names caller_env
 #' @importFrom purrr map
-#' @importFrom readr read_csv
 #' @importFrom cli cli_abort cli_alert_success
 #' @export
 
