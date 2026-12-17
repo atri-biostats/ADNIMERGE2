@@ -2,6 +2,14 @@
 
 * Because `ADNIMERGE2` is an R data package with frequent content updates, the change log focuses exclusively on major changes to R functions and package infrastructure rather than routine data refreshes.
 
+# ADNIMERGE2 (development version)
+
+* Breaking Changes: 
+ 
+  - Phase-column standardization no longer requires an `RID` column. Recognized phase columns, including `RMT_Phase` and `RMT_PHASE`, are renamed to `COLPROT`. Data dictionaries (including `DATADIC` and `REMOTE_DATADIC`) and `VISITS` are excluded from this renaming during package preparation. `ORIGPROT` derivation remains unchanged.
+
+  - If several recognized phase columns exist, their character values must agree row by row, including the locations of missing values. An existing `COLPROT` is preferred; `create_col_protocol()` removes redundant phase columns after validation. Conflicting columns raise an explicit error. Missing-value conversion, decoding and dataset categorization use the same resolution rule.
+
 # ADNIMERGE2 0.1.4
 
 * Breaking Changes:
