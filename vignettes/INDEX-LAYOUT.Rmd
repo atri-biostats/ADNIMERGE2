@@ -1,0 +1,48 @@
+---
+title: "ADNIMERGE2 - List of Articles"
+output: 
+   rmarkdown::html_vignette:
+     toc: false
+     toc_depth: 1
+pkgdown:
+   as_is: true
+vignette: >
+  %\VignetteIndexEntry{ADNIMERGE2 - List of Articles}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r setup, include = FALSE}
+library(knitr)
+knitr::opts_chunk$set(
+  collapse = TRUE,
+  fig.width = 5,
+  fig.height = 4,
+  comment = "#>",
+  class.source = "fold-show"
+)
+```
+
+## R Package Build
+
+[Building an R Package from Raw Dataset](./ADNIMERGE2-Package-Building.html)
+
+## Data List
+
+[Datasets and Keywords](./ADNIMERGE2-Data-List.html)
+
+## Derived Data
+
+[PACC Score - Modified Version](./ADNIMERGE2-PACC.html)
+
+[ADNIMERGE2 Derived Data](./ADNIMERGE2-Derived-Data.html)
+
+[ADNIMERGE2 Analysis Metadata Specs](./ADNIMERGE2-Analysis-Meta-Specs.html)
+
+[ADNIMERGE2 Analysis Data](./ADNIMERGE2-Analysis-Data.html)
+
+## ADNI Summaries
+
+[ADNI Enrollment](./ADNI-Enrollment.html)
+
+[ADNI Longitudinal Summaries](./ADNI-Longitudinal.html)

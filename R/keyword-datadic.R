@@ -1,7 +1,7 @@
 #' @title Generate [ADNIMERGE2] data keywords data dictionary
 #' @description
 #'  Function to generate data dictionary of keywords that are related [ADNIMERGE2] data.
-#' @return A data.frame with 3 variables:
+#' @return A data.frame with 5 variables:
 #'   + `keyword`: Keyword code in lowercase format
 #'   + `label`: Short label for keywords
 #'   + `description`: Description for keywords
@@ -188,8 +188,8 @@ keywords_datadic <- function() {
   last_cols <- c("keyword", "label", "description", "group_code", "group_label")
   keyword_datadic <- keyword_datadic %>%
     dplyr::select(dplyr::all_of(last_cols)) %>%
-    ADNIMERGE2::assert_uniq(dplyr::all_of("keyword")) %>%
-    ADNIMERGE2::assert_non_missing(dplyr::all_of(last_cols))
+    assert_uniq(dplyr::all_of("keyword")) %>%
+    assert_non_missing(dplyr::all_of(last_cols))
 
   return(keyword_datadic)
 }

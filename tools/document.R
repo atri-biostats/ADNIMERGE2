@@ -290,10 +290,10 @@ temp_data_dict <- temp_data_dict %>%
     by = c("dd_name" = "TBLNAME")
   ) %>%
   verify(nrow(.) == nrow(temp_data_dict)) %>%
-  mutate(keywords = case_when(
-    is.na(dir_cat) ~ "other_raw_dataset",
-    !is.na(dir_cat) ~ dir_cat
-  )) %>%
+  mutate(
+    keywords = case_when(is.na(dir_cat) ~ "other_raw_dataset", !is.na(dir_cat) ~ dir_cat),
+    concept = keywords
+  ) %>%
   select(-dir_cat)
 
 ### Adjust for coded FLDNAME records ----
@@ -365,6 +365,7 @@ cat("#' ADNI Study Data Downloaded Date",
   "#' @name DATA_DOWNLOADED_DATE",
   "#' @usage data(DATA_DOWNLOADED_DATE)",
   "#' @keywords other_raw_dataset",
+  "#' @concept other_raw_dataset",
   "#' @format A `Date` class object.",
   "#' @examples",
   "#' \\dontrun{",
@@ -459,7 +460,8 @@ if (exists("derived_data_list")) {
         TEXT %in% " " | is.na(TEXT) ~ field_notes,
         TRUE ~ paste0(TEXT, "; ", field_notes)
       ),
-      keywords = "derived_dataset"
+      keywords = "derived_dataset",
+      concept = "derived_dataset"
     ) %>%
     mutate(across(
       c(field_label, field_notes, field_values),
@@ -473,7 +475,8 @@ if (exists("derived_data_list")) {
     select(
       dd_name, num_rows, num_cols, field_name, field_class,
       field_label, field_values, field_notes,
-      data_label, source_type, authors, description, source, keywords
+      data_label, source_type, authors, description,
+      source, keywords, concept
     ) %>%
     assert_non_missing(field_label, field_notes)
 
@@ -492,7 +495,7 @@ if (exists("derived_data_list")) {
   )
 
   # Documentation for METACORES meta-specs ----
-  cat("#' ADNI Metadata-Specs",
+  cat("#' [DERIVED] ADNI Metadata-Specs",
     "#'",
     paste0(
       "#' Metadata specifications for the ADNI study. It is generated to create ",
@@ -506,10 +509,8 @@ if (exists("derived_data_list")) {
     "#' @usage data(METACORES)",
     "#' @keywords derived_dataset",
     "#' @format A R6-class wrapper object created using \\code{\\link[metacore]{metacore}} function.",
-    paste0(
-      "#' @source For more details about the metadata-specs see the help vignette: \n",
-      "#' \\code{vignette(topic = 'ADNIMERGE2-Analysis-Meta-Specs', package = 'ADNIMERGE2')}."
-    ),
+    "#' @source For more details about the metadata-specs see the help vignette:",
+    "#' \\code{vignette(topic = 'ADNIMERGE2-Analysis-Meta-Specs', package = 'ADNIMERGE2')}.",
     "#' @examples",
     "#' \\dontrun{",
     "#' ADNIMERGE2::METACORES",
@@ -522,6 +523,6 @@ if (exists("derived_data_list")) {
   )
 } else {
   cli::cli_alert_info(
-    text = "Documentation of derived datasets was not generated since there are none!"
+    text = "Documentation of derived datasets has not been generated since there are none!"
   )
 }
