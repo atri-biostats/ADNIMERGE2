@@ -108,11 +108,11 @@ split_reference_index <- function(
         xtitle <- rvest::html_element(tmp_doc, "head > title")
         xml2::xml_text(xtitle) <- sub("Package index", trimws(grp_name), xml2::xml_text(xtitle))
       }
-      og <- rvest::html_element(tmp_doc, "meta[proporrty='og:title']")
-      if (inherits(og, "xml2_missing")) xml2::xlm_set_attr(og, "content", trimws(grp_name))
-
+      og <- rvest::html_element(tmp_doc, "meta[property='og:title']")
+      if (!inherits(og, "xml_missing")) xml2::xml_set_attr(og, "content", trimws(grp_name))
+      
       main_h1 <- rvest::html_element(tmp_doc, "main h1")
-      if (inherits(main_h1, "xml2_missing")) xml2::xlm_text(main_h1) <- trimws(grp_name)
+      if (inherits(main_h1, "xml_missing")) xml2::xml_text(main_h1) <- trimws(grp_name)
 
       file_name <- paste0("index-", grp_name, ".html")
       output_file <- file.path(dirname(index_path), file_name)
