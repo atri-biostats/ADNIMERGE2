@@ -6,7 +6,7 @@
 
 * Minor Changes/Bugs Fix
   
-   - Update internal validation in `derive_pacc_data()` to make sure single data source type is provided to `data_source` argument.
+   - Require a single valid `data_source` in `derive_pacc_data()`, while retaining `"ADNIMERGE2"` as the default when the argument is omitted. Validate the type and length of `vignette_path`. Add synthetic regression tests for source selection and invalid inputs.
 
 # ADNIMERGE2 0.1.4
 

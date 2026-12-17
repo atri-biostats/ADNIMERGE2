@@ -5,14 +5,14 @@
 #'  [ADNIMERGE2-PACC](https://atri-biostats.github.io/ADNIMERGE2/articles/ADNIMERGE2-PACC.html)
 #'  articles.
 #'
-#' @param data_source A character vector of PACC input data source.
-#'  Either \code{ADNIMERGE2} or \code{EXTERNAL} data source.
+#' @param data_source A single character string specifying the PACC input data source.
+#'  Either \code{ADNIMERGE2} (the default) or \code{EXTERNAL}.
 #'
 #'  \code{ADNIMERGE2}: To use raw datasets from currently installed [ADNIMERGE2] R data package
 #'
 #'  \code{EXTERNAL}: To use an external data source.
 #'
-#' @param data_list A named list object. By default, it is null list object.
+#' @param data_list A named list object. By default, it is an empty list.
 #'  The default value is only applicable if the data source is \code{"ADNIMERGE2"}.
 #'  If an external data source (i.e., \code{data_source = "EXTERNAL"}) is used,
 #'  then \code{data_list} must be a named list object that contains the following dataset.
@@ -127,11 +127,10 @@
 #'  [compute_pacc_score]
 #' @rdname derive_pacc_data
 #' @importFrom cli cli_abort
-#' @importFrom rlang arg_match
 #' @keywords adni_scoring_fun
 #' @export
 #'
-derive_pacc_data <- function(data_source = c("ADNIMERGE2", "EXTERNAL"),
+derive_pacc_data <- function(data_source = "ADNIMERGE2",
                              data_list = list(),
                              data_source_date = NULL,
                              vignette_path = system.file("doc/ADNIMERGE2-PACC.Rmd", package = "ADNIMERGE2"),
@@ -139,7 +138,7 @@ derive_pacc_data <- function(data_source = c("ADNIMERGE2", "EXTERNAL"),
                              envir = new.env(),
                              quiet = TRUE,
                              ...) {
-  check_pacc_data_source(data_source)
+  data_source <- check_pacc_data_source(data_source)
   check_object_type(data_list, "list")
   check_object_type(show_pacc_datadict, "logical")
   check_object_type(envir, "environment")
