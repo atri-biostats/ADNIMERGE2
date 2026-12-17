@@ -311,7 +311,7 @@ check_pkg_installed <- function(pkg, ...) {
   old_opts <- options(rlib_restart_package_not_found = FALSE)
   on.exit(options(old_opts))
   status <- rlang::check_installed(pkg = pkg, ...)
-  invisible(status)
+  invisible(TRUE)
 }
 
 # Verify directory/file exist -------
@@ -373,7 +373,7 @@ check_file_exist <- function(file_path) {
   not_exist <- x[status == FALSE]
   if (length(not_exist) > 0 && any(!is.na(not_exist))) {
     cli::cli_abort(
-      message = "Cannot find {.path {not_exist}} {{type}}{?s}",
+      message = "Cannot find {.path {not_exist}} {.val {type}}{?s}",
       call = call
     )
   }

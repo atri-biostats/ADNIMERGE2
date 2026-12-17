@@ -169,7 +169,7 @@ if (BUILD_PACKAGE) {
 
 # Build and publish site ----
 # Suggest to set `PUBLISH_SITE <- FALSE` unless for production release
-BUILD_SITE <- TRUE
+BUILD_SITE <- FALSE
 PUBLISH_SITE <- FALSE
 if (BUILD_SITE) {
   if (!BUILD_PACKAGE) {

@@ -1760,6 +1760,10 @@ set_datadict_tbl <- function(.data) {
 #' @export
 
 load_csv_files <- function(input_dir = NULL, full_file_path = NULL, .envr = NULL) {
+  check_pkg_installed(
+    pkg = "readr",
+    reason = "To read CSV file"
+  )
   if (!is.null(input_dir) & !is.null(full_file_path)) {
     cli::cli_abort(
       message = "Only one of {.var input_dir} and {.var full_file_path} must be provide."

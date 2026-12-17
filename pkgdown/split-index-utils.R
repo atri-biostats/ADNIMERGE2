@@ -110,7 +110,7 @@ split_reference_index <- function(
       }
       og <- rvest::html_element(tmp_doc, "meta[property='og:title']")
       if (!inherits(og, "xml_missing")) xml2::xml_set_attr(og, "content", trimws(grp_name))
-      
+
       main_h1 <- rvest::html_element(tmp_doc, "main h1")
       if (inherits(main_h1, "xml_missing")) xml2::xml_text(main_h1) <- trimws(grp_name)
 
@@ -140,7 +140,7 @@ extract_ref_pkgdown_yml <- function(
   check_file_exist(yml_path)
   pkgdown_yml <- yaml::read_yaml(yml_path)
   # Check reference section
-  if ("reference" %in% pkgdown_yml) {
+  if (!"reference" %in% names(pkgdown_yml)) {
     cli::cli_abort(
       "Can not find {.var reference} section in {.path {yml_path}}"
     )
@@ -174,8 +174,8 @@ check_ref_section_list <- function(x, section_list) {
   if (length(non_ext) > 0) {
     cli::cli_abort(
       c(
-        "Can not find {.val {non_ext}} section{?s} in reference of {.path {x}}. \n",
-        "Pre-exist reference sections: {.val {yml_name}}"
+        "Can not find {.val {non_ext}} section{?s} in reference of {.path '_pkgdown.yml'}. \n",
+        "Pre-specified reference sections: {.val {section_list}}"
       )
     )
   }
