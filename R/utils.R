@@ -222,6 +222,9 @@ create_orig_protocol <- function(.data) {
 #' @description
 #' This function is used to create COLPROT column in the dataset by renaming any
 #' specified columns. It also checks whether the renamed columns contains only ADNI study phase.
+#' If several recognized phase columns exist, their character values must agree
+#' row by row, including the locations of missing values. An existing COLPROT
+#' is preferred. Redundant phase columns are removed from the returned data.
 #' @param .data Data.frame
 #' @param phaseVar Phase column
 #' @param .strict_check A Boolean value to apply strict check-in for missing or known values in \code{COLPOROT} variables
@@ -250,15 +253,9 @@ create_col_protocol <- function(.data, phaseVar = NULL, .strict_check = TRUE) {
   COLPROT <- NULL
   check_object_type(.strict_check, "logical")
   if (is.null(phaseVar)) phaseVar <- list_phase_cols(include_colprot = TRUE)
-  exst_cols <- get_cols_name(.data = .data, col_name = phaseVar)
-  if (length(exst_cols) > 1) {
-    cli_abort(
-      message = c(
-        "The provided Phase/PHASE columns must be length of one. \n",
-        "{.val {exst_cols}} are presented in the data."
-      )
-    )
-  }
+  phaseVar <- unique(c("COLPROT", phaseVar))
+  exst_cols <- resolve_phase_column(.data, phase_vars = phaseVar)
+  redundant_cols <- setdiff(intersect(phaseVar, names(.data)), exst_cols)
 
   value_list <- adni_phase()
   if (!.strict_check) value_list <- c(value_list, NA_character_)
@@ -266,12 +263,13 @@ create_col_protocol <- function(.data, phaseVar = NULL, .strict_check = TRUE) {
   .data <- .data %>%
     {
       if (!is.na(exst_cols)) {
-        mutate(., across(all_of(exst_cols), as.character)) %>%
+        dplyr::select(., -all_of(redundant_cols)) %>%
+          mutate(across(all_of(exst_cols), as.character)) %>%
           rename_with(., ~ paste0("COLPROT"), all_of(exst_cols)) %>%
           # mutate(., COLPROT = factor(COLPROT, levels = adni_phase())) %>%
           relocate(., COLPROT) %>%
           {
-            if (.strict_check) assert_non_missing(., COLPROT) else (.)
+            if (.strict_check && nrow(.) > 0L) assert_non_missing(., COLPROT) else (.)
           } %>%
           verify(., all(COLPROT %in% value_list))
       } else {
@@ -301,6 +299,28 @@ list_phase_cols <- function(include_colprot = FALSE) {
     phase_cols <- c(phase_cols, "COLPROT")
   }
   return(phase_cols)
+}
+
+# Resolve one phase column without changing the input data. Do not fill missing
+# values across columns: a disagreement, including a missing/non-missing pair,
+# needs review rather than an inferred phase assignment.
+resolve_phase_column <- function(.data, phase_vars = list_phase_cols(include_colprot = TRUE)) {
+  phase_cols <- intersect(phase_vars, names(.data))
+  if (length(phase_cols) == 0L) return(NA_character_)
+  preferred <- if ("COLPROT" %in% phase_cols) "COLPROT" else phase_cols[[1L]]
+  reference <- as.character(.data[[preferred]])
+  other_cols <- setdiff(phase_cols, preferred)
+  for (column in other_cols) {
+    candidate <- as.character(.data[[column]])
+    same <- (is.na(reference) & is.na(candidate)) |
+      (!is.na(reference) & !is.na(candidate) & reference == candidate)
+    if (!all(same)) {
+      cli::cli_abort(
+        "Conflicting phase columns: {.val {preferred}} and {.val {column}} disagree in {sum(!same)} row(s), including missing-value differences."
+      )
+    }
+  }
+  return(preferred)
 }
 
 # Get Coded Values from DATADIC dataset ----
@@ -1317,18 +1337,7 @@ convert_to_missing_value <- function(.data, col_name = NULL, value = "-4",
     overall_replacement <- FALSE
   }
   rlang::arg_match(arg = phase, values = adni_phase(), multiple = TRUE)
-  phase_var <- get_cols_name(
-    .data = .data,
-    col_name = list_phase_cols(include_colprot = TRUE)
-  )
-  if (length(phase_var) > 1) {
-    cli_abort(
-      message = c(
-        "Phase column must be a length of single character vector.\n",
-        "There are more than one {.val {'PHASE'}} variables: {.val {phase_var}}."
-      )
-    )
-  }
+  phase_var <- resolve_phase_column(.data)
   column_list <- get_cols_value(.data = .data, value = value, col_name = col_name)
   column_list <- exclude_cols(x = column_list, exact_match = FALSE, exc_col = c("has\\_qc\\_error", "qc\\_flag"))
 

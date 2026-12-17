@@ -1068,18 +1068,11 @@ get_study_phase_category <- function(.data, phase_vars = NULL) {
   if (is.null(phase_vars)) {
     phase_vars <- list_phase_cols(include_colprot = TRUE)
   }
-  phaseVar <- get_cols_name(.data = .data, col_name = phase_vars)
-  if (length(phaseVar) > 1) {
-    cli::cli_abort(
-      message = paste0(
-        "Only one {.val PHASE} variable must be in the data. \n ",
-        "{.val {phaseVar}} variable{?s} {?is/are} found in the data."
-      )
-    )
-  }
+  phaseVar <- resolve_phase_column(.data, phase_vars = phase_vars)
   if (!is.na(phaseVar)) {
     names(phaseVar) <- "PHASE"
     output_data <- .data %>%
+      select(all_of(unname(phaseVar))) %>%
       rename(all_of(phaseVar)) %>%
       mutate(across(all_of(names(phaseVar)), ~ as.character(tolower(.x)))) %>%
       select(all_of(names(phaseVar))) %>%

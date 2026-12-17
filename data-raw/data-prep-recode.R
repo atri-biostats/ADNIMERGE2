@@ -220,10 +220,7 @@ if (DECODE_VALUE) {
         filter(!TBLNAME %in% cur_tblname) %>%
         bind_rows(convert_codelist)
 
-      phaseVar <- get_cols_name(
-        .data = dd,
-        col_name = list_phase_cols(include_colprot = TRUE)
-      )
+      phaseVar <- resolve_phase_column(dd)
 
       if (!is.na(phaseVar)) {
         cli_alert_info(
