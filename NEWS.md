@@ -8,6 +8,12 @@
   
    - Require a single valid `data_source` in `derive_pacc_data()`, while retaining `"ADNIMERGE2"` as the default when the argument is omitted. Validate the type and length of `vignette_path`. Add synthetic regression tests for source selection and invalid inputs.
 
+* Breaking Changes: 
+ 
+  - Phase-column standardization no longer requires an `RID` column. Recognized phase columns, including `RMT_Phase` and `RMT_PHASE`, are renamed to `COLPROT`. Data dictionaries (including `DATADIC` and `REMOTE_DATADIC`) and `VISITS` are excluded from this renaming during package preparation. `ORIGPROT` derivation remains unchanged.
+
+  - If several recognized phase columns exist, their character values must agree row by row, including the locations of missing values. An existing `COLPROT` is preferred; `create_col_protocol()` removes redundant phase columns after validation. Conflicting columns raise an explicit error. Missing-value conversion, decoding and dataset categorization use the same resolution rule.
+
 # ADNIMERGE2 0.1.4
 
 * Breaking Changes:
