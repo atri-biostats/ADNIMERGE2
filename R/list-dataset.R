@@ -484,18 +484,17 @@ list_pacc_dataset <- function() {
 list_pkg_data <- function(pkg, lib.loc = NULL) {
   check_object_type(pkg, "character")
   check_vector_length(pkg, 1)
-  check_pkg_installed(pkg)
+  pkg_path <- find.package(pkg, lib.loc = lib.loc)
   new_env <- new.env()
   last_cols <- c("Package", "Item", "Title")
   names(last_cols) <- c("package", "data_name", "data_label")
-  pkg_data <- utils::data(package = pkg, envir = new_env, lib.loc = lib.loc)$results
-  if (nrow(pkg_data) == 0) {
+  pkg_data <- utils::data(package = pkg, envir = new_env, lib.loc = dirname(pkg_path))$results
+  if (is.null(pkg_data) || nrow(pkg_data) == 0L) {
     pkg_data <- dplyr::tibble(
-      package = pkg,
-      data_code = NA_character_,
-      data_label = NA_character_
-    ) %>%
-      dplyr::select(all_of(names(last_cols)))
+      package = character(),
+      data_name = character(),
+      data_label = character()
+    )
   } else {
     pkg_data <- dplyr::as_tibble(pkg_data) %>%
       dplyr::select(dplyr::all_of(last_cols))

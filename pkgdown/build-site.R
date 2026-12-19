@@ -1,73 +1,64 @@
-# Build a package website ----
-
-## Libraries ----
-library(pkgdown)
-library(callr)
-
-## Utils ----
-source(file.path(".", "tools", "data-prepare-utils.R"))
-source(file.path(".", "R", "checks-assert.R"))
-
-## Input args ----
+# Build and optionally publish the completed website, including split indexes.
+# Usage from the package root:
+# Rscript pkgdown/build-site.R . TRUE FALSE TRUE TRUE
 arg_list <- commandArgs(trailingOnly = TRUE)
-check_arg(x = arg_list, size = 5)
-
-PKG_DIR <- arg_list[1]
-check_non_missing_value(PKG_DIR)
-
-BUILD_SITE <- as.logical(arg_list[2])
-check_non_missing_value(BUILD_SITE)
-
-PUBLISH_SITE <- as.logical(arg_list[3])
-check_non_missing_value(PUBLISH_SITE)
-
-INCLUDE_KEYWORDS <- as.logical(arg_list[4])
-check_non_missing_value(INCLUDE_KEYWORDS)
-
-SPLIT_REFERENCE_INDEX <- as.logical(arg_list[5])
-check_non_missing_value(SPLIT_REFERENCE_INDEX)
-
-## Build site ----
-# run once:
-if (BUILD_SITE) {
-  # To clean any existing site on local machine
-  pkgdown::clean_site(pkg = PKG_DIR)
-
-  # Caution of overwriting any existing `_pkgdown.yml` file
-  # usethis::use_pkgdown()
-
-  # To check pkgdown configuration: `_pkgdown.yml`
-  pkgdown::check_pkgdown(pkg = PKG_DIR)
-
-  ### To add searchable keywords ----
-  if (INCLUDE_KEYWORDS) {
-  # Add a list of searchable keywords and 
-  # filter/search box in the Reference page of pkgdown
-  callr::rscript(
-    script = file.path(PKG_DIR, "pkgdown", "search-box.R"),
-    wd = PKG_DIR,
-    cmdargs = list(PKG_DIR = PKG_DIR)
-  )
+if (length(arg_list) != 5L) {
+  stop("Expected PKG_DIR, BUILD_SITE, PUBLISH_SITE, INCLUDE_KEYWORDS, SPLIT_REFERENCE_INDEX")
 }
-  # To build a site
-  pkgdown::build_site(devel = TRUE, preview = FALSE)
-
-  ## To split reference index page ----
-  if (SPLIT_REFERENCE_INDEX) {
-    callr::rscript(
-      script = file.path(PKG_DIR, "pkgdown", "split-index.R"),
-      wd = PKG_DIR,
-      cmdargs = list(PKG_DIR = PKG_DIR)
+PKG_DIR <- normalizePath(arg_list[[1L]], mustWork = TRUE)
+setwd(PKG_DIR)
+as_flag <- function(x) {
+  result <- as.logical(x)
+  if (length(result) != 1L || is.na(result)) stop("Build flags must be TRUE or FALSE")
+  result
+}
+BUILD_SITE <- as_flag(arg_list[[2L]])
+PUBLISH_SITE <- as_flag(arg_list[[3L]])
+INCLUDE_KEYWORDS <- as_flag(arg_list[[4L]])
+SPLIT_REFERENCE_INDEX <- as_flag(arg_list[[5L]])
+if (!BUILD_SITE) {
+  if (PUBLISH_SITE) stop("Publishing requires BUILD_SITE = TRUE")
+} else {
+  library(pkgdown)
+  source(file.path(PKG_DIR, "R", "checks-assert.R"))
+  source(file.path(PKG_DIR, "pkgdown", "search-box-utils.R"))
+  source(file.path(PKG_DIR, "pkgdown", "split-index-utils.R"))
+  source(file.path(PKG_DIR, "pkgdown", "deploy-built-site.R"))
+  check_pkg_installed("yaml")
+  if (!SPLIT_REFERENCE_INDEX) {
+    stop("The configured navbar requires SPLIT_REFERENCE_INDEX = TRUE")
+  }
+  config <- yaml::read_yaml(file.path(PKG_DIR, "_pkgdown.yml"))
+  destination <- config$destination
+  if (is.null(destination)) destination <- "docs"
+  check_object_type(destination, "character")
+  check_vector_length(destination, 1L)
+  check_non_missing_value(destination)
+  if (!nzchar(destination)) stop("The site destination must not be empty")
+  if (!grepl("^(/|[A-Za-z]:|~)", destination)) destination <- file.path(PKG_DIR, destination)
+  SITE_DIR <- normalizePath(path.expand(destination), mustWork = FALSE)
+  pkgdown::clean_site(pkg = PKG_DIR)
+  pkgdown::check_pkgdown(pkg = PKG_DIR)
+  if (INCLUDE_KEYWORDS) {
+    append_pkg_keywords(
+      pkg_dir = PKG_DIR,
+      tag_codes = list_tag_codes(),
+      filter_js_path = file.path(PKG_DIR, "pkgdown", "hold_extra.js"),
+      output_js_path = file.path(PKG_DIR, "pkgdown", "extra.js")
     )
   }
-  
-  # Preview local version
-  # pkgdown::preview_site(pkg = PKG_DIR, preview = TRUE)
-}
-
-# Publish website online ----
-if (BUILD_SITE == FALSE) PUBLISH_SITE <- FALSE
-# To publish a site online via GitHub repo: set `PUBLISH_SITE <- TRUE`
-if (PUBLISH_SITE) {
-  pkgdown::deploy_to_branch(pkg = PKG_DIR)
+  pkgdown::build_site(
+    pkg = PKG_DIR,
+    override = list(destination = SITE_DIR),
+    devel = TRUE,
+    preview = FALSE
+  )
+  split_reference_index(
+    pkg_dir = PKG_DIR,
+    site_dir = SITE_DIR,
+    index_group_list = list_index_section_group(),
+    keep_as_title = TRUE
+  )
+  validate_built_site(SITE_DIR)
+  if (PUBLISH_SITE) deploy_built_site(site_dir = SITE_DIR, pkg_dir = PKG_DIR)
 }

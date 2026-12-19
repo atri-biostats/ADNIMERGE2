@@ -135,7 +135,7 @@ convert_adni_phase_order_num <- function(phase_num) {
 #' @importFrom cli cli_abort
 #' @export
 adni_study_track <- function(cur_study_phase, orig_study_phase) {
-  cur_protocol <- orig_protocol <- pttype <- NULL
+  cur_protocol <- orig_protocol <- NULL
 
   if (any(is.na(cur_study_phase) | is.na(orig_study_phase))) {
     cli_abort(
@@ -150,18 +150,14 @@ adni_study_track <- function(cur_study_phase, orig_study_phase) {
     cur_protocol = as.character(cur_study_phase),
     orig_protocol = as.character(orig_study_phase)
   ) %>%
-    mutate(
-      across(all_of(c("cur_protocol", "orig_protocol")), ~ adni_phase_order_num(phase = .x), .names = "{col}_num"),
-      pttype = case_when(
-        cur_protocol_num > orig_protocol_num ~ adni_pttype()[1],
-        cur_protocol_num == orig_protocol_num ~ adni_pttype()[2]
-      ),
-      # since TEAM study data is being collected in-parallel with ADNI4 study phase
-      pttype = case_when(
-        is.na(pttype) & cur_protocol %in% "ADNI4" & orig_protocol %in% "TEAM" ~ adni_pttype()[2],
-        .default = pttype
-      )
-    ) %>%
+    mutate(across(c(cur_protocol, orig_protocol),
+      ~ adni_phase_order_num(phase = .x),
+      .names = "{col}_num"
+    )) %>%
+    mutate(pttype = case_when(
+      cur_protocol_num > orig_protocol_num ~ adni_pttype()[1],
+      cur_protocol_num == orig_protocol_num ~ adni_pttype()[2]
+    )) %>%
     verify(nrow(.) == length(cur_study_phase))
 
   if (any(is.na(output_result$pttype))) {

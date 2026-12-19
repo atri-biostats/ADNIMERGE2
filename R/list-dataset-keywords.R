@@ -35,7 +35,8 @@
 list_pkg_dataset_by_keyword <- function(pkg = "ADNIMERGE2", lib.loc = NULL) {
   check_object_type(pkg, "character")
   check_vector_length(pkg, 1)
-  check_pkg_installed(pkg)
+  pkg_path <- find.package(pkg, lib.loc = lib.loc)
+  lib.loc <- dirname(pkg_path)
   pkg_data <- list_pkg_data(pkg = pkg, lib.loc = lib.loc)
   pkg_keywords <- list_pkg_object_by_keyword(pkg = pkg, lib.loc = lib.loc)
   use_adnimerge2 <- (pkg %in% "ADNIMERGE2")
@@ -61,7 +62,7 @@ list_pkg_dataset_by_keyword <- function(pkg = "ADNIMERGE2", lib.loc = NULL) {
     skip_keywords <- c("adnigo2", "adni123", "datasets") # required to check "adni123" cases??
     pkg_data <- pkg_data %>%
       dplyr::filter_out(dplyr::if_any(dplyr::all_of("keyword"), ~ .x %in% skip_keywords)) %>%
-      ADNIMERGE2::assert_non_missing(starts_with("keyword_"))
+      assert_non_missing(starts_with("keyword_"))
   } else {
     exc_cols <- c("keyword_label", "keyword_description", "group_code", "group_label")
     last_cols <- last_cols[!last_cols %in% exc_cols]
@@ -124,8 +125,8 @@ list_pkg_object_by_keyword <- function(pkg, ...) {
 list_pkg_object_by_rd <- function(pkg, metadata, lib.loc = NULL) {
   check_object_type(pkg, "character")
   check_vector_length(pkg, 1)
-  check_pkg_installed(pkg)
-  pkg_db <- tools::Rd_db(package = pkg, lib.loc = NULL)
+  pkg_path <- find.package(pkg, lib.loc = lib.loc)
+  pkg_db <- tools::Rd_db(package = pkg, lib.loc = dirname(pkg_path))
   rd_data_list <- lapply(metadata, function(cur) {
     obj <- lapply(pkg_db, tools:::.Rd_get_metadata, cur)
     obj <- lapply(obj, tibble::as_tibble_col, "value")

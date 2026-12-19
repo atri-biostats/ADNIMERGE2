@@ -23,13 +23,14 @@ split_reference_index <- function(
   pkg_dir = ".",
   index_group_list = NULL,
   keep_as_title = TRUE,
-  encoding = "UTF-8"
+  encoding = "UTF-8",
+  site_dir = file.path(pkg_dir, "docs")
 ) {
   check_pkg_installed(pkg = "rvest", reason = "To split reference index html")
   check_pkg_installed(pkg = "xml2", reason = "To split reference index html")
   check_pkg_installed(pkg = "cli", reason = "To split reference index html")
 
-  index_path <- file.path(pkg_dir, "docs", "reference", "index.html")
+  index_path <- file.path(site_dir, "reference", "index.html")
   check_file_exist(index_path)
   group_list <- index_group_list
   if (!is.null(group_list)) {
@@ -41,7 +42,7 @@ split_reference_index <- function(
 
   # Utils function
   load_page <- function() rvest::read_html(index_path, encoding = encoding)
-  split_by_section <- function(page) rvest::html_elements(page, "main#main > div.section.level2")
+  split_by_section <- function(page) rvest::html_elements(page, "main#main div.section.level2")
   set_as_id <- function(x) {
     x <- gsub(" - |/", "-", x)
     x <- gsub(" ", "-", x)
@@ -66,7 +67,7 @@ split_reference_index <- function(
   id_title <- h2_ids
   names(id_title) <- title_text
   distinct_title_id <- lapply(unique(title_text), function(x) {
-    if (length(id_title[[x]]) != 1) {
+    if (sum(title_text == x) != 1L) {
       cli::cli_abort("Detected multiple section id for {.val {x}}")
     }
   })
@@ -87,9 +88,12 @@ split_reference_index <- function(
   # Re-organized sections per group list
   names(group_list) <- set_as_id(names(group_list))
   grp_secs_num <- lapply(seq_along(group_list), function(g) {
-    g_ids <- set_as_id(group_list[[g]])
-    block_num <- sapply(g_ids, function(x) which(h2_ids == x))
-    block_num <- as.numeric(block_num)
+    block_num <- match(group_list[[g]], title_text)
+    if (anyNA(block_num)) {
+      missing_titles <- group_list[[g]][is.na(block_num)]
+      cli::cli_abort("Missing rendered reference sections: {.val {missing_titles}}")
+    }
+    block_num
   })
   names(grp_secs_num) <- names(group_list)
 
@@ -112,7 +116,14 @@ split_reference_index <- function(
       if (!inherits(og, "xml_missing")) xml2::xml_set_attr(og, "content", trimws(grp_name))
 
       main_h1 <- rvest::html_element(tmp_doc, "main h1")
-      if (inherits(main_h1, "xml_missing")) xml2::xml_text(main_h1) <- trimws(grp_name)
+      if (!inherits(main_h1, "xml_missing")) xml2::xml_text(main_h1) <- trimws(grp_name)
+      # The original table of contents can link to sections removed above.
+      toc_links <- rvest::html_elements(tmp_doc, "#toc a[href^='#']")
+      present_ids <- rvest::html_attr(rvest::html_elements(tmp_doc, "main [id]"), "id")
+      for (link in toc_links) {
+        target <- sub("^#", "", rvest::html_attr(link, "href"))
+        if (!target %in% present_ids) xml2::xml_remove(link)
+      }
 
       file_name <- paste0("index-", grp_name, ".html")
       output_file <- file.path(dirname(index_path), file_name)

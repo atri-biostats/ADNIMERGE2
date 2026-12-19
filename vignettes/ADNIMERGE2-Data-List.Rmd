@@ -250,21 +250,14 @@ datatable <- function(
     paging = paging,
     pageLength = pageLength,
     searching = searching,
-    bInfo = bInfo,
-    ...
+    bInfo = bInfo
   )
   if (count_col_values == TRUE) use_static_index <- FALSE
   if (use_static_index == FALSE) {
-    dt_opts <- list(
-      dt_opts,
-      rowCallback = call_rowCallback()
-    )
+    dt_opts$rowCallback <- call_rowCallback()
   }
   if (count_col_values) {
-    dt_opts <- list(
-      dt_opts,
-      drawCallback = call_drawCallback(col_name = count_col)
-    )
+    dt_opts$drawCallback <- call_drawCallback(col_name = count_col)
   }
   set_caption <- if (count_col_values == TRUE) {
     wrap_caption()

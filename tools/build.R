@@ -12,7 +12,7 @@ proj_dirname <- dirname(cur_script_dir)
 setwd(proj_dirname)
 
 ## Data preparation ----
-DATA_DOWNLOADED_DATE <- "2026-10-05" # Data downloaded date YYYY-MM-DD format
+DATA_DOWNLOADED_DATE <- "2026-10-01" # Data downloaded date YYYY-MM-DD format
 UPDATE_DATADIC <- TRUE # Please see `Update DATADIC` section in the `./data-raw/data-prep.R`
 callr::rscript(
   script = "./data-raw/data-prep.R",

@@ -12,3 +12,5 @@
 ^tar.gz$
 ^build$
 ^vignettes/INDEX-LAYOUT\.Rmd$
+^doc$
+^\.claude$
