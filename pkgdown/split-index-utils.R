@@ -85,8 +85,11 @@ split_reference_index <- function(
     )
   }
 
-  # Re-organized sections per group list
+  # Re-organized sections per group list. The group name is the page heading;
+  # its lower-case id is used only in the file name (index-<id>.html).
+  grp_titles <- trimws(names(group_list))
   names(group_list) <- set_as_id(names(group_list))
+  names(grp_titles) <- names(group_list)
   grp_secs_num <- lapply(seq_along(group_list), function(g) {
     block_num <- match(group_list[[g]], title_text)
     if (anyNA(block_num)) {
@@ -103,6 +106,7 @@ split_reference_index <- function(
     seq_along(group_list),
     function(x) {
       grp_name <- names(group_list)[x]
+      grp_title <- grp_titles[[grp_name]]
       cli::cli_alert_info("Creating a single reference index for {.val {grp_name}}")
       tmp_doc <- load_page()
       h2_secs <- split_by_section(tmp_doc)
@@ -110,13 +114,13 @@ split_reference_index <- function(
       xml2::xml_remove(h2_secs[drop_secs])
       if (keep_as_title) {
         xtitle <- rvest::html_element(tmp_doc, "head > title")
-        xml2::xml_text(xtitle) <- sub("Package index", trimws(grp_name), xml2::xml_text(xtitle))
+        xml2::xml_text(xtitle) <- sub("Package index", grp_title, xml2::xml_text(xtitle))
       }
       og <- rvest::html_element(tmp_doc, "meta[property='og:title']")
-      if (!inherits(og, "xml_missing")) xml2::xml_set_attr(og, "content", trimws(grp_name))
+      if (!inherits(og, "xml_missing")) xml2::xml_set_attr(og, "content", grp_title)
 
       main_h1 <- rvest::html_element(tmp_doc, "main h1")
-      if (!inherits(main_h1, "xml_missing")) xml2::xml_text(main_h1) <- trimws(grp_name)
+      if (!inherits(main_h1, "xml_missing")) xml2::xml_text(main_h1) <- grp_title
       # The original table of contents can link to sections removed above.
       toc_links <- rvest::html_elements(tmp_doc, "#toc a[href^='#']")
       present_ids <- rvest::html_attr(rvest::html_elements(tmp_doc, "main [id]"), "id")

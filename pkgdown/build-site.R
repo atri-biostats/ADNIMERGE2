@@ -39,19 +39,34 @@ if (!BUILD_SITE) {
   SITE_DIR <- normalizePath(path.expand(destination), mustWork = FALSE)
   pkgdown::clean_site(pkg = PKG_DIR)
   pkgdown::check_pkgdown(pkg = PKG_DIR)
-  if (INCLUDE_KEYWORDS) {
-    append_pkg_keywords(
-      pkg_dir = PKG_DIR,
-      tag_codes = list_tag_codes(),
-      filter_js_path = file.path(PKG_DIR, "pkgdown", "hold_extra.js"),
-      output_js_path = file.path(PKG_DIR, "pkgdown", "extra.js")
-    )
+  extra_js <- file.path(PKG_DIR, "pkgdown", "extra.js")
+  hold_js <- file.path(PKG_DIR, "pkgdown", "hold_extra.js")
+  # The tracked extra.js equals hold_extra.js; keywords are injected only for the
+  # build and the tracked file is restored afterwards, even if the build fails.
+  restore_extra_js <- function() {
+    if (!file.copy(hold_js, extra_js, overwrite = TRUE)) stop("Could not restore pkgdown/extra.js")
   }
-  pkgdown::build_site(
-    pkg = PKG_DIR,
-    override = list(destination = SITE_DIR),
-    devel = TRUE,
-    preview = FALSE
+  tryCatch(
+    {
+      if (INCLUDE_KEYWORDS) {
+        append_pkg_keywords(
+          pkg_dir = PKG_DIR,
+          tag_codes = list_tag_codes(),
+          filter_js_path = hold_js,
+          output_js_path = extra_js
+        )
+      }
+      # devel = FALSE installs this source package into a temporary library and
+      # builds in a fresh process, so articles use the package under review
+      # rather than whichever ADNIMERGE2 version is installed.
+      pkgdown::build_site(
+        pkg = PKG_DIR,
+        override = list(destination = SITE_DIR),
+        devel = FALSE,
+        preview = FALSE
+      )
+    },
+    finally = restore_extra_js()
   )
   split_reference_index(
     pkg_dir = PKG_DIR,

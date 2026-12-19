@@ -128,7 +128,7 @@ list_pkg_object_by_rd <- function(pkg, metadata, lib.loc = NULL) {
   pkg_path <- find.package(pkg, lib.loc = lib.loc)
   pkg_db <- tools::Rd_db(package = pkg, lib.loc = dirname(pkg_path))
   rd_data_list <- lapply(metadata, function(cur) {
-    obj <- lapply(pkg_db, tools:::.Rd_get_metadata, cur)
+    obj <- lapply(pkg_db, rd_get_metadata, cur)
     obj <- lapply(obj, tibble::as_tibble_col, "value")
     obj <- dplyr::bind_rows(obj, .id = "object_name")
     obj$object_name <- gsub("\\.Rd$", "", obj$object_name)
@@ -140,4 +140,30 @@ list_pkg_object_by_rd <- function(pkg, metadata, lib.loc = NULL) {
   rd_data <- rd_data %>%
     dplyr::select(dplyr::all_of(c("package", "object_name", "metadata", "value")))
   return(rd_data)
+}
+
+# Extract metadata values (e.g. keyword, alias, concept) from a parsed Rd
+# object. Equivalent to the unexported tools:::.Rd_get_metadata().
+#' @noRd
+rd_get_metadata <- function(rd, kind) {
+  tags <- vapply(rd, function(x) {
+    tag <- attr(x, "Rd_tag")
+    if (is.null(tag)) "" else tag
+  }, character(1))
+  x <- rd[tags == paste0("\\", kind)]
+  if (!length(x)) {
+    return(character())
+  }
+  if (kind == "concept") {
+    # Drop a leading \I{} user macro, as tools does.
+    x <- lapply(x, function(e) {
+      if (length(e) > 1L && identical(attr(e[[1L]], "Rd_tag"), "USERMACRO") &&
+        identical(attr(e[[1L]], "macro"), "\\I")) {
+        e[-1L]
+      } else {
+        e
+      }
+    })
+  }
+  unique(trimws(vapply(x, paste, character(1), collapse = "\n")))
 }

@@ -31,7 +31,8 @@ test_that("split pages update headings and remove other sections", {
   groups <- list(Datasets = "Dataset Section", Functions = "Function Section")
   env$split_reference_index(root, groups, site_dir = site)
   datasets <- xml2::read_html(file.path(site, "reference", "index-datasets.html"))
-  expect_identical(rvest::html_text(rvest::html_element(datasets, "h1")), "datasets")
+  expect_identical(rvest::html_text(rvest::html_element(datasets, "h1")), "Datasets")
+  expect_identical(rvest::html_text(rvest::html_element(datasets, "title")), "Datasets - fixture")
   expect_match(rvest::html_text(datasets), "DATA CONTENT")
   expect_false(grepl("FUNCTION CONTENT", rvest::html_text(datasets), fixed = TRUE))
   expect_identical(rvest::html_attr(rvest::html_elements(datasets, "#toc a"), "href"), "#data-id")
@@ -114,8 +115,55 @@ test_that("publishing keeps completed split pages and the source checkout", {
       "COMPLETED reference/index-datasets.html"
     )
     expect_false(env$deploy_built_site(site, pkg_dir = repo))
+    tree <- function() git(c("ls-tree", "-r", "--name-only", "gh-pages"), wd = remote)
+    expect_true(".nojekyll" %in% tree())
+
+    # An existing CNAME is kept; stale files from the previous site are removed.
+    seed <- file.path(root, "seed clone")
+    git(c("clone", "--branch", "gh-pages", remote, seed), wd = root)
+    git(c("config", "user.name", "Website Test"), wd = seed)
+    git(c("config", "user.email", "test@example.org"), wd = seed)
+    writeLines("docs.example.org", file.path(seed, "CNAME"))
+    writeLines("stale", file.path(seed, "stale.html"))
+    git(c("add", "."), wd = seed)
+    git(c("commit", "-m", "Add CNAME and stale page"), wd = seed)
+    git(c("push", "origin", "HEAD:refs/heads/gh-pages"), wd = seed)
+    writeLines("COMPLETED index.html v2", file.path(site, "index.html"))
+    expect_true(env$deploy_built_site(site, pkg_dir = repo))
+    expect_true("CNAME" %in% tree())
+    expect_false("stale.html" %in% tree())
+    expect_identical(git(c("show", "gh-pages:CNAME"), wd = remote), "docs.example.org")
+
+    # A rejected push fails, leaves the remote unchanged and removes the worktree.
+    worktrees <- git(c("worktree", "list"))
+    remote_head <- git(c("rev-parse", "gh-pages"), wd = remote)
+    hook <- file.path(remote, "hooks", "pre-receive")
+    writeLines(c("#!/bin/sh", "exit 1"), hook)
+    Sys.chmod(hook, "755")
+    writeLines("COMPLETED index.html v3", file.path(site, "index.html"))
+    expect_error(env$deploy_built_site(site, pkg_dir = repo), "Git command failed")
+    unlink(hook)
+    expect_identical(git(c("rev-parse", "gh-pages"), wd = remote), remote_head)
+    expect_identical(git(c("worktree", "list")), worktrees)
+    expect_identical(git(c("symbolic-ref", "--short", "HEAD")), "main")
+    expect_identical(git(c("status", "--porcelain")), before)
+
+    # A missing publishing branch is an error, not a new branch.
+    expect_error(env$deploy_built_site(site, pkg_dir = repo, branch = "no-such-branch"), "Git command failed")
+    expect_false("no-such-branch" %in% sub("^.*refs/heads/", "", git(c("show-ref"), wd = remote)))
+
     unlink(file.path(site, "reference", "index-functions.html"))
     expect_error(env$validate_built_site(site), "missing required navbar targets")
+    expect_error(env$deploy_built_site(site, pkg_dir = repo), "missing required navbar targets")
   }
   run_test()
+})
+
+test_that("the tracked extra.js matches its hold_extra.js source", {
+  dir <- testthat::test_path("..", "..", "pkgdown")
+  skip_if_not(dir.exists(dir), "Requires the source checkout's pkgdown directory")
+  extra <- readLines(file.path(dir, "extra.js"), warn = FALSE)
+  # The site build prepends one generated keyword line; nothing else may differ.
+  if (length(extra) && startsWith(extra[[1L]], "window.OBJ_KEYWORDS = ")) extra <- extra[-1L]
+  expect_identical(extra, readLines(file.path(dir, "hold_extra.js"), warn = FALSE))
 })

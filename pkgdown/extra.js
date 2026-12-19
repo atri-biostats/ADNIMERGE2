@@ -17,7 +17,7 @@ document.addEventListener("DOMContentLoaded", function(){
    box.placeholder = "Filter by name, title, keywords, ...."; 
    box.style.cssText = "width:100%;padding:6px;margin:10px 0 4px";
    var status = document.createElement("div");
-   status.style.cssText = "margin:0 0 10px;font-size:0.9em;color:#666";
+   status.style.cssText = "margin:0 0 10px;font-size:0.9em;color:var(--bs-secondary-color, #555)";
    var none = document.createElement("p");
    none.style.cssText = "display:none;font-style:italic";
    none.textContent = "No objects match your filter.";
@@ -75,6 +75,7 @@ document.addEventListener("DOMContentLoaded", function(){
       if (!entries.length) return;
       
       entries.forEach(function (e) {
+         e.topic = topicOf(e.els[0]) || e.els[0].textContent;
          e.text = norm(e.els.map(textOf).join(" "));
       });
       // elements hidden together with empty group
@@ -97,16 +98,17 @@ document.addEventListener("DOMContentLoaded", function(){
    
    function apply(except) {
       var terms = norm(box.value).split(/\s+/).filter(Boolean);
-      var shown = 0, total = 0;
+      // Count distinct topics: a dataset can be listed in several sections.
+      var shown = {}, total = {};
       
       groups.forEach(function (G) {
          var visible = 0; 
          G.entries.forEach(function (e) {
-            total++;
+            total[e.topic] = true;
             var hay = e.text + " " + G.headText; 
             var hit = terms.every(function (t) {return hay.indexOf(t) !== -1; });
             e.els.forEach(function (el) {el.style.display = hit ? "": "none"; });
-            if (hit) {visible++; shown++;}
+            if (hit) {visible++; shown[e.topic] = true;}
             });
          var keep = visible > 0; 
          G.list.style.display = keep ? "": "none";
@@ -116,8 +118,9 @@ document.addEventListener("DOMContentLoaded", function(){
       groupBoxes.forEach(function (g){
          if( g.input !== except) {g.input.value = ""; g.note.style.display = "none";}
       });
-      none.style.display = shown === 0 ? "" : "none";
-      status.textContent = terms.length ? shown + " of " + total + " objects": "";
+      var nShown = Object.keys(shown).length, nTotal = Object.keys(total).length;
+      none.style.display = nShown === 0 ? "" : "none";
+      status.textContent = terms.length ? nShown + " of " + nTotal + " objects": "";
     }
       
    box.addEventListener("input", function () {apply(); });
@@ -150,7 +153,10 @@ document.addEventListener("DOMContentLoaded", function(){
       });
       groupBoxes.push({input: input, note: note});
    });
-  
+});
+
+// On every page (articles included): label folded code 'Show Code'/'Hide Code'.
+document.addEventListener("DOMContentLoaded", function(){
   // Rename default summary button from 'Hide/Code' into 'Hide Code/Show Code'
   document.querySelectorAll("details.chunk-details").forEach(function (details) {
     const button = details.querySelector(":scope > summary");
