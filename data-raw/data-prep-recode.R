@@ -220,11 +220,7 @@ if (DECODE_VALUE) {
         filter(!TBLNAME %in% cur_tblname) %>%
         bind_rows(convert_codelist)
 
-      pre_phase_vars <- c("COLPROT", "PHASE", "Phase", "ProtocolID")
-      phaseVar <- get_cols_name(
-        .data = dd,
-        col_name = pre_phase_vars
-      )
+      phaseVar <- resolve_phase_column(dd)
 
       if (!is.na(phaseVar)) {
         cli_alert_info(
