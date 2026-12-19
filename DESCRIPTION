@@ -43,9 +43,18 @@ Suggests:
   lme4,
   marginaleffects,
   performance,
+  minqa,
   consort,
   tools, 
-  readr
+  readr,
+  pkgdown,
+  callr,
+  this.path,
+  jsonlite,
+  rvest,
+  xml2,
+  yaml,
+  bookdown
 Depends: 
     R (>= 3.5)
 Roxygen: list(markdown = TRUE)
